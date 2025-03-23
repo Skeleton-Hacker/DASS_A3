@@ -1,2 +1,5 @@
-# DASS_Assn3
-Doing in Rust lmao
+# DASS Assignment 3
+Yajat Rangnekar - 2023114008
+Tejasvini Ramaswamy - 2023113016
+
+## Explanation to build/run the program and how it works
