@@ -1,0 +1,13 @@
+apple,fruit;snack,95.00
+banana,fruit;snack,105.00
+carrot,vegetable;snack,25.00
+broccoli,vegetable,55.00
+chicken_breast,protein;meat,165.00
+salmon,protein;fish,208.00
+rice,grain;staple,130.00
+pasta,grain;staple,131.00
+almonds,nut;snack,160.00
+egg,protein;breakfast,78.00
+milk,dairy;beverage,103.00
+cheddar_cheese,dairy;snack,113.00
+chocolate,choco;tasty,35.00

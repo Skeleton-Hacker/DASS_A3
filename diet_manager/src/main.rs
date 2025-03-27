@@ -1,13 +1,16 @@
 mod food;
 mod database;
+mod profile;
 
 use std::io::{self, Write};
 use database::FoodDatabase;
 use food::{BasicFood, CompositeFood, Food};
+use profile::{UserProfile, DailyProfile, CalorieMethod};
 
 // File paths for database
 const BASIC_FOODS_PATH: &str = "data/single_foods.csv";
 const COMPOSITE_FOODS_PATH: &str = "data/composite_foods.csv";
+const PROFILE_PATH: &str = "data/user_profile.json";
 
 fn main() {
     // Create database
@@ -18,6 +21,17 @@ fn main() {
         Ok(_) => println!("Database loaded successfully."),
         Err(e) => println!("Error loading database: {}. Starting with empty database.", e),
     }
+
+    let mut user_profile = match UserProfile::load_from_file(PROFILE_PATH) {
+        Ok(p) => {
+            println!("User profile loaded successfully.");
+            p
+        },
+        Err(e) => {
+            println!("Error loading profile: {}. Using defaults.", e);
+            UserProfile::new("M", 170.0)
+        },
+    };
     
     println!("Welcome to Diet Manager!");
     
@@ -31,7 +45,9 @@ fn main() {
         println!("5. Search foods");
         println!("6. View food details");
         println!("7. Save database");
-        println!("8. Exit");
+        println!("8. Manage user profile");
+        println!("9. View daily calorie summary");
+        println!("10. Exit");
         
         print!("Enter your choice: ");
         io::stdout().flush().unwrap();
@@ -47,16 +63,21 @@ fn main() {
             "5" => search_foods(&database),
             "6" => view_food_details(&database),
             "7" => {
+                // Save the foods
                 match database.save() {
                     Ok(_) => println!("Database saved successfully."),
                     Err(e) => println!("Error saving database: {}", e),
                 }
             },
-            "8" => {
-                // Save database before exiting
-                match database.save() {
-                    Ok(_) => println!("Database saved successfully."),
-                    Err(e) => println!("Error saving database: {}", e),
+            "8" => manage_user_profile(&mut user_profile),
+            "9" => view_daily_calorie_summary(&database, &user_profile),
+            "10" => {
+                // Before exiting, save everything
+                if let Err(e) = database.save() {
+                    println!("Error saving database: {}", e);
+                }
+                if let Err(e) = user_profile.save_to_file(PROFILE_PATH) {
+                    println!("Error saving user profile: {}", e);
                 }
                 println!("Thank you for using Diet Manager!");
                 break;
@@ -341,3 +362,135 @@ fn view_food_details(database: &FoodDatabase) {
     
     println!("Food '{}' not found in database.", name);
 }
+
+fn manage_user_profile(user_profile: &mut UserProfile) {
+    println!("\n----- Manage User Profile -----");
+    println!("1. Set your base gender/height (applies to all days)");
+    println!("2. Update today's daily info (age, weight, activity, method)");
+    println!("3. Return to main menu");
+    
+    print!("Enter your choice: ");
+    io::stdout().flush().unwrap();
+    
+    let mut input = String::new();
+    io::stdin().read_line(&mut input).unwrap();
+    match input.trim() {
+        "1" => {
+            // Set gender and height
+            print!("Enter gender (M/F): ");
+            io::stdout().flush().unwrap();
+            let mut gender = String::new();
+            io::stdin().read_line(&mut gender).unwrap();
+            let gender = gender.trim().to_string();
+            
+            print!("Enter height in cm: ");
+            io::stdout().flush().unwrap();
+            let mut height_str = String::new();
+            io::stdin().read_line(&mut height_str).unwrap();
+            let height = height_str.trim().parse::<f32>().unwrap_or(170.0);
+            
+            user_profile.gender = gender;
+            user_profile.height_cm = height;
+            println!("Updated base profile: gender={}, height={} cm", user_profile.gender, user_profile.height_cm);
+        },
+        "2" => {
+            // Update daily info
+            print!("Enter date (YYYY-MM-DD): ");
+            io::stdout().flush().unwrap();
+            let mut date = String::new();
+            io::stdin().read_line(&mut date).unwrap();
+            let date = date.trim().to_string();
+            if date.is_empty() {
+                println!("Date cannot be empty.");
+                return;
+            }
+            
+            print!("Enter age: ");
+            io::stdout().flush().unwrap();
+            let mut age_str = String::new();
+            io::stdin().read_line(&mut age_str).unwrap();
+            let age = age_str.trim().parse::<u32>().unwrap_or(30);
+            
+            print!("Enter weight in kg: ");
+            io::stdout().flush().unwrap();
+            let mut weight_str = String::new();
+            io::stdin().read_line(&mut weight_str).unwrap();
+            let weight = weight_str.trim().parse::<f32>().unwrap_or(70.0);
+            
+            print!("Enter activity factor (e.g. 1.2, 1.55, etc.): ");
+            io::stdout().flush().unwrap();
+            let mut act_str = String::new();
+            io::stdin().read_line(&mut act_str).unwrap();
+            let activity = act_str.trim().parse::<f32>().unwrap_or(1.2);
+            
+            println!("Choose calorie method:");
+            println!("  1) Harris-Benedict");
+            println!("  2) Mifflin-St Jeor");
+            print!("Enter choice: ");
+            io::stdout().flush().unwrap();
+            let mut method_str = String::new();
+            io::stdin().read_line(&mut method_str).unwrap();
+            let method = match method_str.trim() {
+                "1" => CalorieMethod::HarrisBenedict,
+                "2" => CalorieMethod::MifflinStJeor,
+                _ => {
+                    println!("Invalid selection, defaulting to Harris-Benedict.");
+                    CalorieMethod::HarrisBenedict
+                }
+            };
+            
+            user_profile.update_daily_profile(&date, age, weight, activity, method);
+            println!("Daily profile updated for date {}.", date);
+        },
+        "3" => return,
+        _ => println!("Invalid choice."),
+    }
+}
+
+fn view_daily_calorie_summary(database: &FoodDatabase, user_profile: &UserProfile) {
+    println!("\n----- Daily Calorie Summary -----");
+    print!("Enter date (YYYY-MM-DD): ");
+    io::stdout().flush().unwrap();
+    let mut date = String::new();
+    io::stdin().read_line(&mut date).unwrap();
+    let date = date.trim();
+    
+    if date.is_empty() {
+        println!("Date cannot be empty.");
+        return;
+    }
+    
+    // 1. Compute total calories consumed from your daily log
+    //    (This assumes you have a way to get the sum of all foods eaten on that date.
+    //     If you do not yet have a daily log, you'll need to implement that. Example:)
+    let total_consumed = get_total_calories_for_date(database, date);
+    
+    // 2. Get the target from the user profile
+    match user_profile.compute_target_calories(date) {
+        Some(target) => {
+            let difference = total_consumed - target;
+            println!("Date: {}", date);
+            println!("Total consumed: {:.1}", total_consumed);
+            println!("Target intake: {:.1}", target);
+            if difference < 0.0 {
+                println!("You are under your target by {:.1} calories.", -difference);
+            } else {
+                println!("You are over your target by {:.1} calories.", difference);
+            }
+        },
+        None => {
+            println!("No daily profile found for date {}. Please update your profile first.", date);
+        }
+    }
+}
+
+/// Example placeholder that sums up daily consumption from your logs
+fn get_total_calories_for_date(_database: &FoodDatabase, _date: &str) -> f32 {
+    // You need to implement a real function to sum your log entries for the given date:
+    //  1) Look up all foods logged on that date
+    //  2) For each entry, multiply the food’s calories_per_serving() by the servings
+    //  3) Sum them up
+    // For now, returning 0.0 as a placeholder.
+    0.0
+}
+
