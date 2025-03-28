@@ -3,34 +3,46 @@ package com.yada.calculator;
 import com.yada.model.DietGoalProfile;
 
 public class ActivityBasedCalculator implements CalorieCalculator {
+
     @Override
     public double calculateCalories(DietGoalProfile profile) {
-        double baseCalories = calculateBaseCalories(profile);
-        return applyActivityMultiplier(baseCalories, profile.getActivityLevel());
-    }
-
-    private double calculateBaseCalories(DietGoalProfile profile) {
-        // More simplified approach based on weight and general activity
-        return profile.getWeight() * 
-               (profile.getGender() == DietGoalProfile.Gender.MALE ? 24 : 22);
-    }
-
-    private double applyActivityMultiplier(double baseCalories, DietGoalProfile.ActivityLevel level) {
-        return baseCalories * getActivityMultiplier(level);
+        // E.g., do the same base BMR formula, then multiply by activity
+        double bmr;
+        if (profile.getGender() == DietGoalProfile.Gender.MALE) {
+            bmr = 88.362
+                    + (13.397 * profile.getWeight())
+                    + (4.799 * profile.getHeight())
+                    - (5.677 * profile.getAge());
+        } else {
+            bmr = 447.593
+                    + (9.247 * profile.getWeight())
+                    + (3.098 * profile.getHeight())
+                    - (4.330 * profile.getAge());
+        }
+        return bmr * getActivityMultiplier(profile.getActivityLevel());
     }
 
     private double getActivityMultiplier(DietGoalProfile.ActivityLevel level) {
-        return switch (level) {
-            case SEDENTARY -> 1.1;
-            case LIGHT_ACTIVE -> 1.3;
-            case MODERATE_ACTIVE -> 1.5;
-            case VERY_ACTIVE -> 1.7;
-            case EXTRA_ACTIVE -> 1.9;
-        };
+        switch (level) {
+            case DEFAULT:
+                return 1.0; // No activity multiplier
+            case SEDENTARY:
+                return 1.2;
+            case LIGHTLY_ACTIVE:
+                return 1.375;
+            case MODERATELY_ACTIVE:
+                return 1.55;
+            case VERY_ACTIVE:
+                return 1.725;
+            case EXTRA_ACTIVE:
+                return 1.9;
+            default:
+                throw new IllegalArgumentException("Unknown activity level: " + level);
+        }
     }
 
     @Override
     public String getCalculatorName() {
-        return "Activity-Based Calorie Calculator";
+        return "Activity-Based Calculator";
     }
 }

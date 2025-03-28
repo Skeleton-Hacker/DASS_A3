@@ -2,6 +2,9 @@ package com.yada.calculator;
 
 public class CalorieCalculatorFactory {
     public static CalorieCalculator getCalculator(CalculatorType type) {
+        if (type == null) {
+            throw new IllegalArgumentException("Unknown calculator type: null");
+        }
         switch (type) {
             case BMR:
                 return new BMRCalculator();

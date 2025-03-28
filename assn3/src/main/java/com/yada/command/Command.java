@@ -1,6 +1,6 @@
 package com.yada.command;
 
-public interface UndoableCommand {
+public interface Command {
     void execute();
     void undo();
 }

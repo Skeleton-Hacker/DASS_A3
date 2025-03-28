@@ -52,21 +52,43 @@ public class CompositeFood extends Food {
         private List<FoodComponent> components = new ArrayList<>();
 
         public Builder identifier(String identifier) {
+            if (identifier == null || identifier.isEmpty()) {
+                throw new IllegalArgumentException("Identifier cannot be null or empty");
+            }
             this.identifier = identifier;
             return this;
         }
 
         public Builder keywords(List<String> keywords) {
+            if (keywords == null) {
+                throw new IllegalArgumentException("Keywords cannot be null");
+            }
             this.keywords = keywords;
             return this;
         }
 
         public Builder addComponent(Food food, double servings) {
+            if (food == null) {
+                throw new IllegalArgumentException("Component food cannot be null");
+            }
+
+            if (servings < 0) {
+                throw new IllegalArgumentException("Servings cannot be negative");
+            }
+
             components.add(new FoodComponent(food, servings));
             return this;
         }
 
         public CompositeFood build() {
+            if (identifier == null || identifier.isEmpty()) {
+                throw new IllegalArgumentException("Identifier cannot be null or empty");
+            }
+
+            if (keywords == null) {
+                throw new IllegalArgumentException("Keywords cannot be null");
+            }
+
             CompositeFood compositeFood = new CompositeFood(identifier, keywords);
             components.forEach(fc -> compositeFood.addComponent(fc.getFood(), fc.getServings()));
             return compositeFood;

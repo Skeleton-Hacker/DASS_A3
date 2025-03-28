@@ -3,40 +3,45 @@ package com.yada.command;
 import java.util.Stack;
 
 public class CommandManager {
-    private Stack<UndoableCommand> commandHistory = new Stack<>();
-    private Stack<UndoableCommand> redoStack = new Stack<>();
-
-    public void executeCommand(UndoableCommand command) {
+    private Stack<Command> commandHistory = new Stack<>();
+    private Stack<Command> redoStack = new Stack<>();
+    
+    public void executeCommand(Command command) {
         command.execute();
         commandHistory.push(command);
-        redoStack.clear(); // Clear redo stack when a new command is executed
+        redoStack.clear();
     }
-
+    
     public void undo() {
         if (!commandHistory.isEmpty()) {
-            UndoableCommand command = commandHistory.pop();
+            Command command = commandHistory.pop();
             command.undo();
             redoStack.push(command);
         }
     }
-
+    
+    // Convenience method as expected by tests
+    public void undoLastCommand() {
+        undo();
+    }
+    
     public void redo() {
         if (!redoStack.isEmpty()) {
-            UndoableCommand command = redoStack.pop();
+            Command command = redoStack.pop();
             command.execute();
             commandHistory.push(command);
         }
     }
-
+    
     public void clearHistory() {
         commandHistory.clear();
         redoStack.clear();
     }
-
+    
     public boolean canUndo() {
         return !commandHistory.isEmpty();
     }
-
+    
     public boolean canRedo() {
         return !redoStack.isEmpty();
     }

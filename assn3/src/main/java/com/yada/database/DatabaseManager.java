@@ -1,10 +1,14 @@
 package com.yada.database;
 
-import com.yada.model.*;
+import com.yada.model.BasicFood;
+import com.yada.model.CompositeFood;
+import com.yada.model.DailyLog;
+import com.yada.model.Food;
+
 import java.io.*;
 import java.time.LocalDate;
 import java.util.*;
-// import java.util.stream.Collectors;
+import java.util.stream.Collectors;
 
 public class DatabaseManager {
     private static final String DATA_DIR = "data";
@@ -12,11 +16,15 @@ public class DatabaseManager {
     private static final String COMPOSITE_FOODS_FILE = DATA_DIR + "/composite_foods.csv";
     private static final String DAILY_LOGS_FILE = DATA_DIR + "/daily_logs.csv";
 
+    public enum SearchMode {
+        ANY,
+        ALL
+    }
+
     private List<BasicFood> basicFoods;
     private List<CompositeFood> compositeFoods;
     private Map<LocalDate, DailyLog> dailyLogs;
 
-    // Singleton pattern
     private static DatabaseManager instance;
 
     private DatabaseManager() {
@@ -24,14 +32,12 @@ public class DatabaseManager {
         compositeFoods = new ArrayList<>();
         dailyLogs = new HashMap<>();
 
-        // Ensure data directory exists
         File dataDir = new File(DATA_DIR);
         if (!dataDir.exists()) {
-            if (!dataDir.mkdirs()) { // Use mkdirs() instead of mkdir()
+            if (!dataDir.mkdirs()) {
                 System.err.println("Warning: Could not create data directory. Saving may fail.");
             }
         }
-
         loadDatabase();
     }
 
@@ -42,10 +48,44 @@ public class DatabaseManager {
         return instance;
     }
 
-    public void loadDatabase() {
-        loadBasicFoods();
-        loadCompositeFoods();
-        loadDailyLogs();
+    public boolean loadDatabase() {
+        boolean success = true;
+
+        try {
+            File basicFoodsFile = new File(BASIC_FOODS_FILE);
+            File compositeFoodsFile = new File(COMPOSITE_FOODS_FILE);
+            File dailyLogsFile = new File(DAILY_LOGS_FILE);
+
+            // Load basic foods
+            if (basicFoodsFile.exists() && basicFoodsFile.length() > 0) {
+                basicFoods.clear();
+                loadBasicFoods();
+            } else {
+                basicFoods.clear();
+            }
+
+            // Load composite foods
+            if (compositeFoodsFile.exists() && compositeFoodsFile.length() > 0) {
+                compositeFoods.clear();
+                loadCompositeFoods();
+            } else {
+                compositeFoods.clear();
+            }
+
+            // Load daily logs
+            if (dailyLogsFile.exists() && dailyLogsFile.length() > 0) {
+                dailyLogs.clear();
+                loadDailyLogs();
+            } else {
+                dailyLogs.clear();
+            }
+
+        } catch (Exception e) {
+            System.err.println("Error loading database: " + e.getMessage());
+            success = false;
+        }
+
+        return success;
     }
 
     private void loadBasicFoods() {
@@ -54,7 +94,6 @@ public class DatabaseManager {
             if (headerLine == null) {
                 return; // Empty file
             }
-
             String line;
             while ((line = reader.readLine()) != null) {
                 BasicFood food = parseBasicFood(line);
@@ -70,12 +109,11 @@ public class DatabaseManager {
         String identifier = parts[0].trim();
         List<String> keywords = Arrays.asList(parts[1].trim().split(";"));
         double calories = Double.parseDouble(parts[2].trim());
-
         return new BasicFood.Builder()
-            .identifier(identifier)
-            .keywords(keywords)
-            .caloriesPerServing(calories)
-            .build();
+                .identifier(identifier)
+                .keywords(keywords)
+                .caloriesPerServing(calories)
+                .build();
     }
 
     private void loadCompositeFoods() {
@@ -84,7 +122,6 @@ public class DatabaseManager {
             if (headerLine == null) {
                 return; // Empty file
             }
-
             String line;
             while ((line = reader.readLine()) != null) {
                 CompositeFood food = parseCompositeFood(line);
@@ -100,34 +137,30 @@ public class DatabaseManager {
     private CompositeFood parseCompositeFood(String line) {
         String[] parts = splitCsvLine(line);
         if (parts.length < 4) return null;
-        
+
         String identifier = parts[0].trim();
         List<String> keywords = Arrays.asList(parts[1].trim().split(";"));
-        
         CompositeFood.Builder builder = new CompositeFood.Builder()
-            .identifier(identifier)
-            .keywords(keywords);
-        
+                .identifier(identifier)
+                .keywords(keywords);
+
         for (int i = 2; i < parts.length; i += 2) {
             String foodId = parts[i].trim();
             if (i + 1 >= parts.length) break;
-            
             try {
                 double servings = Double.parseDouble(parts[i + 1].trim());
-                
                 Food component = findFoodById(foodId);
                 if (component != null) {
                     builder.addComponent(component, servings);
                 } else {
-                    System.err.println("Warning: Food with id '" + foodId + 
-                        "' not found when loading composite food '" + identifier + "'");
+                    System.err.println("Warning: Food with id '" + foodId +
+                            "' not found when loading composite food '" + identifier + "'");
                 }
             } catch (NumberFormatException e) {
-                System.err.println("Warning: Invalid serving amount for food '" + 
-                    foodId + "' in composite food '" + identifier + "'");
+                System.err.println("Warning: Invalid serving amount for food '" +
+                        foodId + "' in composite food '" + identifier + "'");
             }
         }
-        
         return builder.build();
     }
 
@@ -137,7 +170,6 @@ public class DatabaseManager {
             if (headerLine == null) {
                 return; // Empty file
             }
-
             String line;
             while ((line = reader.readLine()) != null) {
                 parseDailyLog(line);
@@ -150,21 +182,17 @@ public class DatabaseManager {
     private void parseDailyLog(String line) {
         String[] parts = splitCsvLine(line);
         if (parts.length < 1) return;
-
         LocalDate date = LocalDate.parse(parts[0].trim());
         DailyLog log = new DailyLog(date);
-
         for (int i = 1; i < parts.length; i += 2) {
             String foodId = parts[i].trim();
             if (i + 1 >= parts.length) break;
             double servings = Double.parseDouble(parts[i + 1].trim());
-
             Food food = findFoodById(foodId);
             if (food != null) {
                 log.addFood(food, servings);
             }
         }
-
         dailyLogs.put(date, log);
     }
 
@@ -172,19 +200,15 @@ public class DatabaseManager {
         if (line == null || line.isEmpty()) {
             return new String[0];
         }
-        
         List<String> result = new ArrayList<>();
         boolean inQuotes = false;
         StringBuilder field = new StringBuilder();
-        
         for (int i = 0; i < line.length(); i++) {
             char c = line.charAt(i);
-            
             if (c == '"') {
-                // Handle escaped quotes (i.e., "" inside quoted string)
                 if (inQuotes && i + 1 < line.length() && line.charAt(i + 1) == '"') {
                     field.append('"');
-                    i++; // Skip the next quote
+                    i++;
                 } else {
                     inQuotes = !inQuotes;
                 }
@@ -195,12 +219,9 @@ public class DatabaseManager {
                 field.append(c);
             }
         }
-        
-        // Check for unbalanced quotes
         if (inQuotes) {
             System.err.println("Warning: Unbalanced quotes in CSV line: " + line);
         }
-        
         result.add(field.toString());
         return result.toArray(new String[0]);
     }
@@ -213,15 +234,12 @@ public class DatabaseManager {
 
     private void saveBasicFoods() {
         try (PrintWriter writer = new PrintWriter(new FileWriter(BASIC_FOODS_FILE))) {
-            // Make sure we write the header
             writer.println("identifier,keywords,calories_per_serving");
-
             for (BasicFood food : basicFoods) {
                 String identifier = escapeField(food.getIdentifier());
                 String keywords = escapeField(String.join(";", food.getKeywords()));
-
-                writer.println(String.format("%s,%s,%.2f", 
-                    identifier, keywords, food.getCaloriesPerServing()));
+                writer.println(String.format("%s,%s,%.2f",
+                        identifier, keywords, food.getCaloriesPerServing()));
             }
         } catch (IOException e) {
             System.err.println("Error saving basic foods: " + e.getMessage());
@@ -231,18 +249,14 @@ public class DatabaseManager {
     private void saveCompositeFoods() {
         try (PrintWriter writer = new PrintWriter(new FileWriter(COMPOSITE_FOODS_FILE))) {
             writer.println("identifier,keywords,component_entries");
-
             for (CompositeFood food : compositeFoods) {
                 StringBuilder line = new StringBuilder();
                 line.append(escapeField(food.getIdentifier())).append(",");
                 line.append(escapeField(String.join(";", food.getKeywords())));
-
-                // Using getComponents() which returns a List<CompositeFood.FoodComponent>
                 for (CompositeFood.FoodComponent component : food.getComponents()) {
                     line.append(",").append(escapeField(component.getFood().getIdentifier()));
                     line.append(",").append(component.getServings());
                 }
-
                 writer.println(line);
             }
         } catch (IOException e) {
@@ -253,17 +267,14 @@ public class DatabaseManager {
     private void saveDailyLogs() {
         try (PrintWriter writer = new PrintWriter(new FileWriter(DAILY_LOGS_FILE))) {
             writer.println("date,food_entries");
-
             for (Map.Entry<LocalDate, DailyLog> entry : dailyLogs.entrySet()) {
                 DailyLog log = entry.getValue();
                 StringBuilder line = new StringBuilder();
                 line.append(log.getDate());
-                
                 for (DailyLog.LogEntry logEntry : log.getEntries()) {
                     line.append(",").append(escapeField(logEntry.getFood().getIdentifier()));
                     line.append(",").append(logEntry.getServings());
                 }
-                
                 writer.println(line);
             }
         } catch (IOException e) {
@@ -279,38 +290,32 @@ public class DatabaseManager {
     }
 
     public Food findFoodById(String identifier) {
-        // First check basic foods
         for (BasicFood food : basicFoods) {
             if (food.getIdentifier().equals(identifier)) {
                 return food;
             }
         }
-        
-        // Then check composite foods if not found
         for (CompositeFood food : compositeFoods) {
             if (food.getIdentifier().equals(identifier)) {
                 return food;
             }
         }
-        
         return null;
     }
 
     public void addBasicFood(BasicFood food) {
-        // Check if food with this ID already exists
         if (findFoodById(food.getIdentifier()) != null) {
-            System.err.println("Warning: Food with ID '" + food.getIdentifier() + 
-                "' already exists. Not adding duplicate.");
+            System.err.println("Warning: Food with ID '" + food.getIdentifier() +
+                    "' already exists. Not adding duplicate.");
             return;
         }
         basicFoods.add(food);
     }
 
     public void addCompositeFood(CompositeFood food) {
-        // Check if food with this ID already exists
         if (findFoodById(food.getIdentifier()) != null) {
-            System.err.println("Warning: Food with ID '" + food.getIdentifier() + 
-                "' already exists. Not adding duplicate.");
+            System.err.println("Warning: Food with ID '" + food.getIdentifier() +
+                    "' already exists. Not adding duplicate.");
             return;
         }
         compositeFoods.add(food);
@@ -330,5 +335,45 @@ public class DatabaseManager {
 
     public List<CompositeFood> getCompositeFoods() {
         return new ArrayList<>(compositeFoods);
+    }
+
+    /**
+     * Allows searching for foods by a list of keywords, using ANY or ALL matching.
+     */
+    public List<Food> findFoodsByKeywords(List<String> keywords, SearchMode mode) {
+        if (keywords == null || keywords.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        List<Food> results = new ArrayList<>();
+
+        // Combine all foods for searching
+        List<Food> allFoods = new ArrayList<>();
+        allFoods.addAll(basicFoods);
+        allFoods.addAll(compositeFoods);
+
+        for (Food food : allFoods) {
+            boolean match = false;
+            List<String> foodKeywords = food.getKeywords();
+
+            if (mode == SearchMode.ALL) {
+                // ALL mode: All keywords must be present
+                match = foodKeywords.containsAll(keywords);
+            } else if (mode == SearchMode.ANY) {
+                // ANY mode: At least one keyword must match exactly
+                for (String keyword : keywords) {
+                    if (foodKeywords.contains(keyword)) {
+                        match = true;
+                        break;
+                    }
+                }
+            }
+
+            if (match) {
+                results.add(food);
+            }
+        }
+
+        return results;
     }
 }

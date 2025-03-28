@@ -1,134 +1,166 @@
 package com.yada.model;
 
-import java.io.Serializable;
-import java.time.LocalDate;
+import java.util.Objects;
 
-public class DietGoalProfile implements Serializable {
-    private static final long serialVersionUID = 1L;
-
+public class DietGoalProfile {
+    
     public enum Gender { MALE, FEMALE }
-    public enum ActivityLevel { 
-        SEDENTARY, LIGHT_ACTIVE, MODERATE_ACTIVE, VERY_ACTIVE, EXTRA_ACTIVE 
+    
+    public enum ActivityLevel {
+        DEFAULT(1),
+        SEDENTARY(1.2),
+        LIGHTLY_ACTIVE(1.375),
+        MODERATELY_ACTIVE(1.55),
+        VERY_ACTIVE(1.725),
+        EXTRA_ACTIVE(1.9);
+        
+        private final double multiplier;
+        ActivityLevel(double multiplier) { this.multiplier = multiplier; }
+        public double getMultiplier() { return multiplier; }
     }
-
+    
     private Gender gender;
     private double height; // in cm
-    private int age;
     private double weight; // in kg
+    private int age;
     private ActivityLevel activityLevel;
-    private LocalDate lastUpdated;
-
-    public DietGoalProfile(Gender gender, double height, int age, 
-                            double weight, ActivityLevel activityLevel) {
-        this.gender = gender;
-        this.height = height;
-        this.age = age;
-        this.weight = weight;
-        this.activityLevel = activityLevel;
-        this.lastUpdated = LocalDate.now();
+    
+    private DietGoalProfile(Builder builder) {
+        this.gender = builder.gender;
+        this.height = builder.height;
+        this.weight = builder.weight;
+        this.age = builder.age;
+        this.activityLevel = builder.activityLevel;
     }
-
-    // Getters and setters with validation
-    public Gender getGender() {
-        return gender;
-    }
-
+    
+    // Getter methods
+    public Gender getGender() { return gender; }
+    public double getHeight() { return height; }
+    public double getWeight() { return weight; }
+    public int getAge() { return age; }
+    public ActivityLevel getActivityLevel() { return activityLevel; }
+    
+    // Setter methods with validations
     public void setGender(Gender gender) {
+        if (gender == null) throw new IllegalArgumentException("Gender cannot be null");
         this.gender = gender;
-        updateLastUpdated();
     }
-
-    public double getHeight() {
-        return height;
-    }
-
+    
     public void setHeight(double height) {
-        if (height > 0) {
-            this.height = height;
-            updateLastUpdated();
-        } else {
-            throw new IllegalArgumentException("Height must be positive");
-        }
+        if (height <= 0) throw new IllegalArgumentException("Height must be positive");
+        this.height = height;
     }
-
-    public int getAge() {
-        return age;
-    }
-
-    public void setAge(int age) {
-        if (age > 0) {
-            this.age = age;
-            updateLastUpdated();
-        } else {
-            throw new IllegalArgumentException("Age must be positive");
-        }
-    }
-
-    public double getWeight() {
-        return weight;
-    }
-
+    
     public void setWeight(double weight) {
-        if (weight > 0) {
-            this.weight = weight;
-            updateLastUpdated();
-        } else {
-            throw new IllegalArgumentException("Weight must be positive");
-        }
+        if (weight <= 0) throw new IllegalArgumentException("Weight must be positive");
+        this.weight = weight;
     }
-
-    public ActivityLevel getActivityLevel() {
-        return activityLevel;
+    
+    public void setAge(int age) {
+        if (age <= 0) throw new IllegalArgumentException("Age must be positive");
+        this.age = age;
     }
-
+    
     public void setActivityLevel(ActivityLevel activityLevel) {
+        if (activityLevel == null) {
+            activityLevel = ActivityLevel.DEFAULT;
+        }
         this.activityLevel = activityLevel;
-        updateLastUpdated();
     }
-
-    public LocalDate getLastUpdated() {
-        return lastUpdated;
+    
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof DietGoalProfile)) return false;
+        DietGoalProfile that = (DietGoalProfile) o;
+        return Double.compare(that.height, height) == 0 &&
+               Double.compare(that.weight, weight) == 0 &&
+               age == that.age &&
+               gender == that.gender &&
+               activityLevel == that.activityLevel;
     }
-
-    private void updateLastUpdated() {
-        this.lastUpdated = LocalDate.now();
+    
+    @Override
+    public int hashCode() {
+        return Objects.hash(gender, height, weight, age, activityLevel);
     }
-
-    // Builder pattern for easier creation
+    
+    @Override
+    public String toString() {
+        return "DietGoalProfile{" +
+                "gender=" + gender +
+                ", height=" + height +
+                ", weight=" + weight +
+                ", age=" + age +
+                ", activityLevel=" + activityLevel +
+                '}';
+    }
+    
     public static class Builder {
         private Gender gender;
         private double height;
-        private int age;
         private double weight;
+        private int age;
         private ActivityLevel activityLevel;
-
+        
         public Builder gender(Gender gender) {
+            // if (gender == null) {
+            //     throw new IllegalArgumentException("Gender cannot be null");
+            // }
             this.gender = gender;
             return this;
         }
-
+        
         public Builder height(double height) {
+            // if (height <= 0) {
+            //     throw new IllegalArgumentException("Height must be positive");
+            // }
             this.height = height;
             return this;
         }
-
-        public Builder age(int age) {
-            this.age = age;
-            return this;
-        }
-
+        
         public Builder weight(double weight) {
+            // if (weight <= 0) {
+            //     throw new IllegalArgumentException("Weight must be positive");
+            // }
             this.weight = weight;
             return this;
         }
-
+        
+        public Builder age(int age) {
+            // if (age <= 0) {
+            //     throw new IllegalArgumentException("Age must be positive");
+            // }
+            this.age = age;
+            return this;
+        }
+        
         public Builder activityLevel(ActivityLevel activityLevel) {
+            // if (activityLevel == null) {
+            //     activityLevel = ActivityLevel.DEFAULT;
+            // }
             this.activityLevel = activityLevel;
             return this;
         }
-
+        
         public DietGoalProfile build() {
-            return new DietGoalProfile(gender, height, age, weight, activityLevel);
+            // Double-check critical values are set
+            if (gender == null) {
+                throw new IllegalArgumentException("Gender cannot be null");
+            }
+            if (height <= 0) {
+                throw new IllegalArgumentException("Height must be positive");
+            }
+            if (weight <= 0) {
+                throw new IllegalArgumentException("Weight must be positive");
+            }
+            if (age <= 0) {
+                throw new IllegalArgumentException("Age must be positive");
+            }
+            if (activityLevel == null) {
+                activityLevel = ActivityLevel.DEFAULT;
+            }
+            return new DietGoalProfile(this);
         }
     }
 }

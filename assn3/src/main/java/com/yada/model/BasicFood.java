@@ -62,7 +62,8 @@ public class BasicFood extends Food {
         private String identifier;
         private List<String> keywords;
         private double caloriesPerServing;
-        // private double protein = 0;
+ // Existing methods
+       // private double protein = 0;
         // private double carbohydrates = 0;
         // private double fiber = 0;
         // private double fat = 0;
@@ -111,6 +112,15 @@ public class BasicFood extends Food {
         // }
         
         public BasicFood build() {
+if (identifier == null || identifier.trim().isEmpty()) {
+                throw new IllegalArgumentException("Identifier cannot be null or empty");
+            }
+            if (keywords == null) {
+                throw new IllegalArgumentException("Keywords cannot be null");
+            }
+            if (caloriesPerServing < 0) {
+                throw new IllegalArgumentException("Calories cannot be negative");
+            }
             return new BasicFood(identifier, keywords, caloriesPerServing);
         }
 

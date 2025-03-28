@@ -4,12 +4,13 @@ import java.io.Serializable;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class DailyLog implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    private LocalDate date;
-    private List<LogEntry> entries;
+    private final LocalDate date;
+    private final List<LogEntry> entries;
 
     public DailyLog(LocalDate date) {
         this.date = date;
@@ -17,16 +18,43 @@ public class DailyLog implements Serializable {
     }
 
     public void addFood(Food food, double servings) {
+        if (food == null) {
+            throw new IllegalArgumentException("Food cannot be null");
+        }
+        if (servings <= 0) {
+            throw new IllegalArgumentException("Servings must be positive");
+        }
         entries.add(new LogEntry(food, servings));
     }
 
+    // Overloaded removeFood to remove by index
+    public void removeFood(int index) {
+        if (index < 0 || index >= entries.size()) {
+            throw new IndexOutOfBoundsException("Index out of bounds");
+        }
+        entries.remove(index);
+    }
+
+    // Existing removeFood(Food food)
     public void removeFood(Food food) {
-        entries.removeIf(entry -> entry.food.equals(food));
+        entries.removeIf(entry -> entry.getFood().equals(food));
+    }
+
+    // New updateServings method
+    public void updateServings(int index, double newServings) {
+        if (newServings <= 0) {
+            throw new IllegalArgumentException("Servings must be positive");
+        }
+        if (index < 0 || index >= entries.size()) {
+            throw new IndexOutOfBoundsException("Index out of bounds");
+        }
+        LogEntry entry = entries.get(index);
+        entries.set(index, new LogEntry(entry.getFood(), newServings));
     }
 
     public double getTotalCalories() {
         return entries.stream()
-            .mapToDouble(entry -> entry.food.getCaloriesPerServing() * entry.servings)
+            .mapToDouble(entry -> entry.getFood().getCaloriesPerServing() * entry.getServings())
             .sum();
     }
 
@@ -38,7 +66,20 @@ public class DailyLog implements Serializable {
         return new ArrayList<>(entries);
     }
 
-    // Static inner class to represent log entries
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+        if (obj == null || getClass() != obj.getClass()) return false;
+
+        DailyLog other = (DailyLog) obj;
+        return Objects.equals(date, other.date);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(date);
+    }
+
     public static class LogEntry implements Serializable {
         private Food food;
         private double servings;
