@@ -63,9 +63,9 @@ public class DietManagerCLI {
             // Consume the newline after an integer input
             scanner.nextLine();
             switch (choice) {
-                case 1 -> addFoodToLog();
-                case 2 -> viewDailyLog(LocalDate.now());
-                case 3 -> checkCalorieGoal();
+                case 1 -> selectDateAndAddFood();
+                case 2 -> selectDateAndViewLog();
+                case 3 -> checkCalorieGoalForDate();
                 case 4 -> undoLastAction();
                 case 5 -> saveAndExit();
                 case 6 -> System.exit(0);
@@ -73,6 +73,7 @@ public class DietManagerCLI {
                 case 8 -> defineNewCompositeFood();
                 case 9 -> selectUpdateDailyLog();
                 case 10 -> updateDietGoalProfile();
+                case 11 -> saveDatabase();
                 default -> System.out.println("Invalid choice. Try again.");
             }
         }
@@ -80,9 +81,9 @@ public class DietManagerCLI {
 
     private void displayMainMenu() {
         System.out.println("\n--- YADA Diet Manager ---");
-        System.out.println("1. Add Food to Log (Today)");
-        System.out.println("2. View Daily Log (Today)");
-        System.out.println("3. Check Calorie Goal (Today)");
+        System.out.println("1. Add Food to Log");
+        System.out.println("2. View Daily Log");
+        System.out.println("3. Check Calorie Goal");
         System.out.println("4. Undo Last Action");
         System.out.println("5. Save and Exit");
         System.out.println("6. Exit Without Saving");
@@ -90,61 +91,158 @@ public class DietManagerCLI {
         System.out.println("8. Define New Composite Food");
         System.out.println("9. Manage Daily Log by Date");
         System.out.println("10. Update Diet Goal Profile");
+        System.out.println("11. Save Database");
         System.out.print("Choose an option: ");
     }
 
-    // Existing functionality for adding food to today's log
-    private void addFoodToLog() {
-        List<Food> availableFoods = new ArrayList<>();
-        availableFoods.addAll(databaseManager.getBasicFoods());
-        availableFoods.addAll(databaseManager.getCompositeFoods());
-        if (availableFoods.isEmpty()) {
-            System.out.println("No foods available. Please add some basic foods first.");
-            return;
-        }
-        System.out.println("Available Foods:");
-        for (int i = 0; i < availableFoods.size(); i++) {
-            System.out.printf("%d. %s\n", i + 1, availableFoods.get(i).getIdentifier());
-        }
-        System.out.print("Select food (number): ");
-        int foodChoice = scanner.nextInt() - 1;
-        System.out.print("Enter number of servings: ");
-        double servings = scanner.nextDouble();
-        DailyLog currentLog = databaseManager.getDailyLog(LocalDate.now());
-        AddFoodCommand command = new AddFoodCommand(currentLog, availableFoods.get(foodChoice), servings);
-        commandManager.executeCommand(command);
-        System.out.println("Food added to log successfully!");
+    private void saveDatabase() {
+        databaseManager.saveDatabase();
+        System.out.println("Database saved successfully.");
     }
 
-    // Viewing today's log (or for a given date)
-    private void viewDailyLog(LocalDate date) {
-        DailyLog log = databaseManager.getDailyLog(date);
-        System.out.println("Daily Log for " + date);
-        if (log.getEntries().isEmpty()) {
-            System.out.println("No entries found.");
-        } else {
-            for (DailyLog.LogEntry entry : log.getEntries()) {
-                System.out.printf("%s: %.2f servings (%.2f calories)\n",
-                        entry.getFood().getIdentifier(),
-                        entry.getServings(),
-                        entry.getFood().getCaloriesPerServing() * entry.getServings());
+    private LocalDate promptForDate() {
+        while (true) {
+            System.out.println("Select date option:");
+            System.out.println("1. Today");
+            System.out.println("2. Enter specific date");
+            System.out.print("Choose an option: ");
+            int choice = scanner.nextInt();
+            scanner.nextLine(); // consume newline
+            
+            if (choice == 1) {
+                return LocalDate.now();
+            } else if (choice == 2) {
+                System.out.print("Enter date (YYYY-MM-DD): ");
+                String dateStr = scanner.nextLine().trim();
+                try {
+                    return LocalDate.parse(dateStr);
+                } catch (Exception e) {
+                    System.out.println("Invalid date format. Please try again.");
+                }
+            } else {
+                System.out.println("Invalid choice. Please try again.");
             }
         }
     }
 
-    // Check calorie goal for today
-    private void checkCalorieGoal() {
-        DailyLog currentLog = databaseManager.getDailyLog(LocalDate.now());
+    private void selectDateAndAddFood() {
+        LocalDate date = promptForDate();
+        addFoodToLog(date);
+    }
+
+    private void selectDateAndViewLog() {
+        LocalDate date = promptForDate();
+        viewDailyLog(date);
+    }
+
+    private void checkCalorieGoalForDate() {
+        LocalDate date = promptForDate();
+        checkCalorieGoal(date);
+    }
+
+    private void addFoodToLog(LocalDate date) {
+        List<Food> availableFoods = new ArrayList<>();
+        availableFoods.addAll(databaseManager.getBasicFoods());
+        availableFoods.addAll(databaseManager.getCompositeFoods());
+        
+        if (availableFoods.isEmpty()) {
+            System.out.println("No foods available. Please add some basic foods first.");
+            return;
+        }
+        
+        System.out.println("How would you like to select a food?");
+        System.out.println("1. Show all foods");
+        System.out.println("2. Filter by keywords (match ANY)");
+        System.out.println("3. Filter by keywords (match ALL)");
+        System.out.print("Enter your choice: ");
+        
+        int selectionMethod = scanner.nextInt();
+        scanner.nextLine(); // consume newline
+        
+        List<Food> filteredFoods = availableFoods;
+        
+        // Filter by keywords if requested
+        if (selectionMethod == 2 || selectionMethod == 3) {
+            System.out.print("Enter keywords separated by spaces: ");
+            String keywordsInput = scanner.nextLine().trim();
+            String[] keywords = keywordsInput.split("\\s+");
+            
+            boolean matchAll = (selectionMethod == 3);
+            filteredFoods = filterFoodsByKeywords(availableFoods, keywords, matchAll);
+            
+            if (filteredFoods.isEmpty()) {
+                System.out.println("No foods match your keywords. Showing all foods instead.");
+                filteredFoods = availableFoods;
+            } else {
+                System.out.println("Found " + filteredFoods.size() + " foods matching your criteria:");
+            }
+        }
+        
+        // Display the filtered foods
+        for (int i = 0; i < filteredFoods.size(); i++) {
+            Food food = filteredFoods.get(i);
+            System.out.printf("%d. %s (Keywords: %s, Calories: %.2f)\n", 
+                i + 1, 
+                food.getIdentifier(), 
+                String.join(", ", food.getKeywords()),
+                food.getCaloriesPerServing());
+        }
+        
+        System.out.print("Select food (number): ");
+        int foodChoice = scanner.nextInt() - 1;
+        
+        if (foodChoice < 0 || foodChoice >= filteredFoods.size()) {
+            System.out.println("Invalid selection.");
+            return;
+        }
+        
+        System.out.print("Enter number of servings: ");
+        double servings = scanner.nextDouble();
+        scanner.nextLine(); // consume newline
+        
+        DailyLog currentLog = databaseManager.getDailyLog(date);
+        AddFoodCommand command = new AddFoodCommand(currentLog, filteredFoods.get(foodChoice), servings);
+        commandManager.executeCommand(command);
+        System.out.println("Food added to log for " + date + " successfully!");
+    }
+
+    private void viewDailyLog(LocalDate date) {
+        DailyLog log = databaseManager.getDailyLog(date);
+        List<DailyLog.LogEntry> entries = log.getEntries();
+        
+        System.out.println("\n--- Daily Log for " + date + " ---");
+        if (entries.isEmpty()) {
+            System.out.println("No entries for this date.");
+            return;
+        }
+        
+        double totalCalories = 0;
+        for (int i = 0; i < entries.size(); i++) {
+            DailyLog.LogEntry entry = entries.get(i);
+            Food food = entry.getFood();
+            double servings = entry.getServings();
+            double calories = food.getCaloriesPerServing() * servings;
+            totalCalories += calories;
+            
+            System.out.printf("%d. %s (%.2f servings): %.2f calories\n", 
+                i + 1, food.getIdentifier(), servings, calories);
+        }
+        
+        System.out.printf("Total Calories: %.2f\n", totalCalories);
+    }
+
+    private void checkCalorieGoal(LocalDate date) {
+        DailyLog log = databaseManager.getDailyLog(date);
         double targetCalories = calorieCalculator.calculateCalories(userProfile);
-        double consumedCalories = currentLog.getTotalCalories();
+        double consumedCalories = log.getTotalCalories();
         double difference = targetCalories - consumedCalories;
-        System.out.println("Calorie Goal Summary:");
+        
+        System.out.println("Calorie Goal Summary for " + date + ":");
         System.out.printf("Target Calories: %.2f\n", targetCalories);
         System.out.printf("Consumed Calories: %.2f\n", consumedCalories);
         System.out.printf("Remaining Calories: %.2f\n", difference);
     }
 
-    // Undo last action
     private void undoLastAction() {
         if (commandManager.canUndo()) {
             commandManager.undo();
@@ -154,14 +252,12 @@ public class DietManagerCLI {
         }
     }
 
-    // Save and exit
     private void saveAndExit() {
         databaseManager.saveDatabase();
         System.out.println("Database saved successfully. Exiting...");
         System.exit(0);
     }
 
-    // New functionality: Add new basic food via UI
     private void addNewBasicFood() {
         System.out.println("--- Add New Basic Food ---");
         System.out.print("Enter food identifier: ");
@@ -183,7 +279,6 @@ public class DietManagerCLI {
         System.out.println("New basic food added successfully!");
     }
 
-    // New functionality: Define new composite food via UI
     private void defineNewCompositeFood() {
         System.out.println("--- Define New Composite Food ---");
         System.out.print("Enter composite food identifier: ");
@@ -222,7 +317,6 @@ public class DietManagerCLI {
         System.out.println("New composite food defined successfully!");
     }
 
-    // New functionality: Manage daily log for a specific date (view, add, delete, update)
     private void selectUpdateDailyLog() {
         System.out.println("--- Manage Daily Log by Date ---");
         System.out.print("Enter date (YYYY-MM-DD): ");
@@ -256,21 +350,64 @@ public class DietManagerCLI {
         List<Food> availableFoods = new ArrayList<>();
         availableFoods.addAll(databaseManager.getBasicFoods());
         availableFoods.addAll(databaseManager.getCompositeFoods());
+        
         if (availableFoods.isEmpty()) {
             System.out.println("No available foods.");
             return;
         }
-        System.out.println("Available Foods:");
-        for (int i = 0; i < availableFoods.size(); i++) {
-            System.out.printf("%d. %s\n", i + 1, availableFoods.get(i).getIdentifier());
+        
+        System.out.println("How would you like to select a food?");
+        System.out.println("1. Show all foods");
+        System.out.println("2. Filter by keywords (match ANY)");
+        System.out.println("3. Filter by keywords (match ALL)");
+        System.out.print("Enter your choice: ");
+        
+        int selectionMethod = scanner.nextInt();
+        scanner.nextLine(); // consume newline
+        
+        List<Food> filteredFoods = availableFoods;
+        
+        // Filter by keywords if requested
+        if (selectionMethod == 2 || selectionMethod == 3) {
+            System.out.print("Enter keywords separated by spaces: ");
+            String keywordsInput = scanner.nextLine().trim();
+            String[] keywords = keywordsInput.split("\\s+");
+            
+            boolean matchAll = (selectionMethod == 3);
+            filteredFoods = filterFoodsByKeywords(availableFoods, keywords, matchAll);
+            
+            if (filteredFoods.isEmpty()) {
+                System.out.println("No foods match your keywords. Showing all foods instead.");
+                filteredFoods = availableFoods;
+            } else {
+                System.out.println("Found " + filteredFoods.size() + " foods matching your criteria:");
+            }
         }
+        
+        // Display the filtered foods
+        for (int i = 0; i < filteredFoods.size(); i++) {
+            Food food = filteredFoods.get(i);
+            System.out.printf("%d. %s (Keywords: %s, Calories: %.2f)\n", 
+                i + 1, 
+                food.getIdentifier(), 
+                String.join(", ", food.getKeywords()),
+                food.getCaloriesPerServing());
+        }
+        
         System.out.print("Select food (number): ");
         int foodChoice = scanner.nextInt() - 1;
+        
+        if (foodChoice < 0 || foodChoice >= filteredFoods.size()) {
+            System.out.println("Invalid selection.");
+            return;
+        }
+        
         System.out.print("Enter number of servings: ");
         double servings = scanner.nextDouble();
         scanner.nextLine(); // consume newline
-        log.addFood(availableFoods.get(foodChoice), servings);
-        System.out.println("Food added to log.");
+        
+        log.addFood(filteredFoods.get(foodChoice), servings);
+        System.out.println("Food added to log for " + log.getDate() + ".");
     }
 
     private void deleteFoodFromLog(DailyLog log) {
@@ -315,7 +452,6 @@ public class DietManagerCLI {
         System.out.println("Servings updated.");
     }
 
-    // New functionality: Update the diet goal profile
     private void updateDietGoalProfile() {
         System.out.println("--- Update Diet Goal Profile ---");
         System.out.println("Current Profile: ");
@@ -367,15 +503,20 @@ public class DietManagerCLI {
         for (int i = 0; i < levels.length; i++) {
             System.out.printf("%d. %s\n", i + 1, levels[i]);
         }
-        int activityChoice = scanner.nextInt();
-        scanner.nextLine();
-        if (activityChoice >= 1 && activityChoice <= levels.length) {
-            userProfile.setActivityLevel(levels[activityChoice - 1]);
+        try {
+            String input = scanner.nextLine().trim();
+            if (!input.isEmpty()) {
+                int activityChoice = Integer.parseInt(input);
+                if (activityChoice >= 1 && activityChoice <= levels.length) {
+                    userProfile.setActivityLevel(levels[activityChoice - 1]);
+                }
+            }
+        } catch (NumberFormatException e) {
+            System.out.println("Invalid input. Activity level not changed.");
         }
         System.out.println("Profile updated successfully.");
     }
 
-    // Helper methods for input validation
     private DietGoalProfile.Gender promptForGender() {
         while (true) {
             System.out.print("Enter gender (MALE/FEMALE): ");
@@ -440,6 +581,34 @@ public class DietManagerCLI {
             }
             System.out.println("Invalid choice. Please try again.");
         }
+    }
+
+    /**
+     * Filters the list of foods based on keywords.
+     * @param foods The list of foods to filter
+     * @param keywords The keywords to match
+     * @param matchAll If true, foods must match all keywords; if false, foods must match any keyword
+     * @return Filtered list of foods
+     */
+    private List<Food> filterFoodsByKeywords(List<Food> foods, String[] keywords, boolean matchAll) {
+        return foods.stream()
+            .filter(food -> {
+                List<String> foodKeywords = food.getKeywords();
+                if (matchAll) {
+                    // Must match ALL keywords
+                    return Arrays.stream(keywords)
+                        .allMatch(keyword -> 
+                            foodKeywords.stream()
+                                .anyMatch(fk -> fk.toLowerCase().contains(keyword.toLowerCase())));
+                } else {
+                    // Must match ANY keyword
+                    return Arrays.stream(keywords)
+                        .anyMatch(keyword -> 
+                            foodKeywords.stream()
+                                .anyMatch(fk -> fk.toLowerCase().contains(keyword.toLowerCase())));
+                }
+            })
+            .collect(Collectors.toList());
     }
 
     public static void main(String[] args) {

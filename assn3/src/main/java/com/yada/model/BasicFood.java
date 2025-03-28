@@ -4,23 +4,71 @@ import java.util.List;
 
 public class BasicFood extends Food {
     private double caloriesPerServing;
+    // Add new fields for extended nutrition info if needed
+    // private double protein;
+    // private double carbohydrates;
+    // private double fiber;
+    // private double fat;
+    // private double saturatedFat;
+    // more can be added if needed
 
     public BasicFood(String identifier, List<String> keywords, double caloriesPerServing) {
         super(identifier, keywords);
         this.caloriesPerServing = caloriesPerServing;
     }
 
+    // public BasicFood(String identifier, List<String> keywords, double caloriesPerServing, 
+    //                 double protein, double carbohydrates, double fiber, 
+    //                 double fat, double saturatedFat) {
+    //     super(identifier, keywords);
+    //     this.caloriesPerServing = caloriesPerServing;
+    //     this.protein = protein;
+    //     this.carbohydrates = carbohydrates;
+    //     this.fiber = fiber;
+    //     this.fat = fat;
+    //     this.saturatedFat = saturatedFat;
+    //     add other nutritional info initialization if needed
+    // }
+
     @Override
     public double getCaloriesPerServing() {
         return caloriesPerServing;
     }
+
+    // Getters for all the new nutritional information
+    // public double getProtein() {
+    //     return protein;
+    // }
+
+    // public double getCarbohydrates() {
+    //     return carbohydrates;
+    // }
+
+    // public double getFiber() {
+    //     return fiber;
+    // }
+
+    // public double getFat() {
+    //     return fat;
+    // }
+
+    // public double getSaturatedFat() {
+    //     return saturatedFat;
+    // }
+    // Add other getters if needed
 
     // Builder pattern for easier creation
     public static class Builder {
         private String identifier;
         private List<String> keywords;
         private double caloriesPerServing;
+        // private double protein = 0;
+        // private double carbohydrates = 0;
+        // private double fiber = 0;
+        // private double fat = 0;
+        // private double saturatedFat = 0;
 
+        // Existing methods
         public Builder identifier(String identifier) {
             this.identifier = identifier;
             return this;
@@ -36,8 +84,39 @@ public class BasicFood extends Food {
             return this;
         }
 
+        // // New builder methods
+        // public Builder protein(double protein) {
+        //     this.protein = protein;
+        //     return this;
+        // }
+
+        // public Builder carbohydrates(double carbs) {
+        //     this.carbohydrates = carbs;
+        //     return this;
+        // }
+
+        // public Builder fiber(double fiber) {
+        //     this.fiber = fiber;
+        //     return this;
+        // }
+
+        // public Builder fat(double fat) {
+        //     this.fat = fat;
+        //     return this;
+        // }
+
+        // public Builder saturatedFat(double saturatedFat) {
+        //     this.saturatedFat = saturatedFat;
+        //     return this;
+        // }
+        
         public BasicFood build() {
             return new BasicFood(identifier, keywords, caloriesPerServing);
         }
+
+        // public BasicFood build() {
+        //     return new BasicFood(identifier, keywords, caloriesPerServing, 
+        //                       protein, carbohydrates, fiber, fat, saturatedFat);
+        // }
     }
 }
