@@ -4,6 +4,8 @@ import com.yada.model.*;
 import com.yada.database.DatabaseManager;
 import com.yada.command.*;
 import com.yada.calculator.*;
+import com.yada.service.FoodDataService;
+import com.yada.service.FoodDataServiceFactory;
 
 import java.time.LocalDate;
 import java.util.*;
@@ -74,6 +76,7 @@ public class DietManagerCLI {
                 case 9 -> selectUpdateDailyLog();
                 case 10 -> updateDietGoalProfile();
                 case 11 -> saveDatabase();
+                case 12 -> handleImportFood();
                 default -> System.out.println("Invalid choice. Try again.");
             }
         }
@@ -92,6 +95,7 @@ public class DietManagerCLI {
         System.out.println("9. Manage Daily Log by Date");
         System.out.println("10. Update Diet Goal Profile");
         System.out.println("11. Save Database");
+        System.out.println("12. Import Food from Online Database");
         System.out.print("Choose an option: ");
     }
 
@@ -609,6 +613,71 @@ public class DietManagerCLI {
                 }
             })
             .collect(Collectors.toList());
+    }
+
+    // Complete the implementation of handleImportFood in DietManagerCLI.java
+    private void handleImportFood() {
+        System.out.println("\n=== Import Food from Online Database ===");
+        
+        // Show available services
+        List<FoodDataService> services = FoodDataServiceFactory.getAvailableServices();
+        System.out.println("Available data sources:");
+        for (int i = 0; i < services.size(); i++) {
+            System.out.println((i + 1) + ". " + services.get(i).getServiceName());
+        }
+        
+        // Select service
+        System.out.print("Select data source (1-" + services.size() + "): ");
+        int serviceIndex = scanner.nextInt();
+        scanner.nextLine(); // consume newline
+        
+        if (serviceIndex < 1 || serviceIndex > services.size()) {
+            System.out.println("Invalid selection.");
+            return;
+        }
+        
+        FoodDataService selectedService = services.get(serviceIndex - 1);
+        
+        // Search for food
+        System.out.print("Enter search term: ");
+        String query = scanner.nextLine();
+        
+        List<BasicFood> results = selectedService.searchFoods(query);
+        
+        if (results.isEmpty()) {
+            System.out.println("No results found.");
+            return;
+        }
+        
+        // Display results
+        System.out.println("\nFound " + results.size() + " results:");
+        for (int i = 0; i < results.size(); i++) {
+            BasicFood food = results.get(i);
+            System.out.println((i + 1) + ". " + food.getIdentifier() + " (" + food.getCaloriesPerServing() + " calories)");
+        }
+        
+        // Select food to import
+        System.out.print("Select food to import (1-" + results.size() + ", 0 to cancel): ");
+        int foodIndex = scanner.nextInt();
+        scanner.nextLine(); // consume newline
+        
+        if (foodIndex == 0) {
+            System.out.println("Import canceled.");
+            return;
+        }
+        
+        if (foodIndex < 1 || foodIndex > results.size()) {
+            System.out.println("Invalid selection.");
+            return;
+        }
+        
+        BasicFood selectedFood = results.get(foodIndex - 1);
+        
+        // Add to database
+        DatabaseManager dbManager = DatabaseManager.getInstance();
+        dbManager.addBasicFood(selectedFood);
+        
+        System.out.println("Food imported successfully: " + selectedFood.getIdentifier());
     }
 
     public static void main(String[] args) {
