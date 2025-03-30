@@ -284,42 +284,50 @@ public class DietManagerCLI {
     }
 
     private void defineNewCompositeFood() {
-        System.out.println("--- Define New Composite Food ---");
-        System.out.print("Enter composite food identifier: ");
-        String identifier = scanner.nextLine().trim();
-        System.out.print("Enter keywords (separated by ';'): ");
-        String keywordsInput = scanner.nextLine().trim();
-        List<String> keywords = Arrays.stream(keywordsInput.split(";"))
-                                      .map(String::trim)
-                                      .collect(Collectors.toList());
-        CompositeFood.Builder builder = new CompositeFood.Builder()
-                .identifier(identifier)
-                .keywords(keywords);
-        List<Food> availableFoods = new ArrayList<>();
-        availableFoods.addAll(databaseManager.getBasicFoods());
-        availableFoods.addAll(databaseManager.getCompositeFoods());
-        if (availableFoods.isEmpty()) {
-            System.out.println("No available foods to use as components.");
-            return;
-        }
-        System.out.println("Available Foods:");
-        for (int i = 0; i < availableFoods.size(); i++) {
-            System.out.printf("%d. %s\n", i + 1, availableFoods.get(i).getIdentifier());
-        }
-        System.out.print("Enter number of components to add: ");
-        int count = scanner.nextInt();
-        for (int i = 0; i < count; i++) {
-            System.out.print("Select food (number) for component " + (i + 1) + ": ");
-            int foodChoice = scanner.nextInt() - 1;
-            System.out.print("Enter number of servings for this component: ");
-            double servings = scanner.nextDouble();
-            builder.addComponent(availableFoods.get(foodChoice), servings);
-        }
-        scanner.nextLine(); // consume newline
-        CompositeFood compositeFood = builder.build();
-        databaseManager.addCompositeFood(compositeFood);
-        System.out.println("New composite food defined successfully!");
+    System.out.println("--- Define New Composite Food ---");
+    System.out.print("Enter composite food identifier: ");
+    String identifier = scanner.nextLine().trim();
+    System.out.print("Enter keywords (separated by ';'): ");
+    String keywordsInput = scanner.nextLine().trim();
+    List<String> keywords = Arrays.stream(keywordsInput.split(";"))
+                                  .map(String::trim)
+                                  .collect(Collectors.toList());
+    CompositeFood.Builder builder = new CompositeFood.Builder()
+            .identifier(identifier)
+            .keywords(keywords);
+    List<Food> availableFoods = new ArrayList<>();
+    availableFoods.addAll(databaseManager.getBasicFoods());
+    availableFoods.addAll(databaseManager.getCompositeFoods());
+    if (availableFoods.isEmpty()) {
+        System.out.println("No available foods to use as components.");
+        return;
     }
+    System.out.println("Available Foods:");
+    for (int i = 0; i < availableFoods.size(); i++) {
+        System.out.printf("%d. %s\n", i + 1, availableFoods.get(i).getIdentifier());
+    }
+    System.out.print("Enter number of components to add: ");
+    int count = scanner.nextInt();
+    for (int i = 0; i < count; i++) {
+        int foodChoice = -1;
+        while (true) {
+            System.out.print("Select food (number) for component " + (i + 1) + ": ");
+            foodChoice = scanner.nextInt() - 1; // Convert 1-based input to 0-based index
+            if (foodChoice >= 0 && foodChoice < availableFoods.size()) {
+                break; // Valid input, exit the loop
+            } else {
+                System.out.println("[ERROR] Invalid selection. Please select a valid food number.");
+            }
+        }
+        System.out.print("Enter number of servings for this component: ");
+        double servings = scanner.nextDouble();
+        builder.addComponent(availableFoods.get(foodChoice), servings);
+    }
+    scanner.nextLine(); // consume newline
+    CompositeFood compositeFood = builder.build();
+    databaseManager.addCompositeFood(compositeFood);
+    System.out.println("New composite food defined successfully!");
+ }
 
     private void selectUpdateDailyLog() {
         System.out.println("--- Manage Daily Log by Date ---");
