@@ -15,12 +15,18 @@ public class AddFoodCommandTest {
 
     private DailyLog log;
     private Food food;
+    private BasicFood apple;
     private AddFoodCommand command;
     
     @BeforeEach
     public void setUp() {
         log = new DailyLog(LocalDate.now());
         food = new BasicFood.Builder()
+            .identifier("apple")
+            .keywords(Arrays.asList("fruit", "snack"))
+            .caloriesPerServing(95.0)
+            .build();
+        apple = new BasicFood.Builder()
             .identifier("apple")
             .keywords(Arrays.asList("fruit", "snack"))
             .caloriesPerServing(95.0)
@@ -54,26 +60,34 @@ public class AddFoodCommandTest {
         assertTrue(log.getEntries().isEmpty(), "Log should be empty after undo");
     }
     
+    /**
+     * This test used to expect multiple entries, but now we have one merged entry with increased servings.
+     */
     @Test
     public void testMultipleExecutionsAndUndos() {
-        // Execute the command twice
-        command.execute();
-        command.execute();
-        
-        // Log should have two entries
-        assertEquals(2, log.getEntries().size(), "Log should have two entries after executing twice");
-        
-        // Undo once
-        command.undo();
-        
-        // Log should have one entry
-        assertEquals(1, log.getEntries().size(), "Log should have one entry after undoing once");
-        
-        // Undo again
-        command.undo();
-        
-        // Log should be empty
-        assertTrue(log.getEntries().isEmpty(), "Log should be empty after undoing twice");
+        AddFoodCommand cmd1 = new AddFoodCommand(log, apple, 1.0);
+        AddFoodCommand cmd2 = new AddFoodCommand(log, apple, 1.5);
+
+        // Execute first command
+        cmd1.execute();
+        assertEquals(1, log.getEntries().size(), "After first addition, 1 entry");
+
+        // Execute second command with same food
+        cmd2.execute();
+        // Now merged into the single existing entry
+        assertEquals(1, log.getEntries().size(), "Should still have 1 entry, merged");
+        assertEquals(2.5, log.getEntries().get(0).getServings(), 0.001, "Servings sum up to 2.5");
+
+        // Undo the second command
+        cmd2.undo();
+        assertEquals(1, log.getEntries().size(), "Still have 1 entry after undo");
+        // After undo of the second add, servings go back to original
+        assertEquals(1.0, log.getEntries().get(0).getServings(), 0.001, "Servings revert to 1.0");
+
+        // Undo the first command
+        cmd1.undo();
+        // Now no entries left
+        assertTrue(log.getEntries().isEmpty(), "All additions undone, no entries left");
     }
     
     @Test

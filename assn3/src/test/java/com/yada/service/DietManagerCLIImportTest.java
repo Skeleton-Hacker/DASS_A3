@@ -1,21 +1,21 @@
 package com.yada.service;
 
 import com.yada.model.BasicFood;
-import com.yada.ui.DietManagerCLI;
+// import com.yada.ui.DietManagerCLI;
 import com.yada.database.DatabaseManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.AfterEach;
-import java.io.ByteArrayInputStream;
+// import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.List;
 import java.util.ArrayList;
-import java.util.Scanner;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
+// import java.util.Scanner;
+// import java.lang.reflect.Field;
+// import java.lang.reflect.Method;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class DietManagerCLIImportTest {

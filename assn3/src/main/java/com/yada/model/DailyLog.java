@@ -11,10 +11,19 @@ public class DailyLog implements Serializable {
 
     private final LocalDate date;
     private final List<LogEntry> entries;
+    private DietGoalProfile dailyProfile;
 
     public DailyLog(LocalDate date) {
         this.date = date;
         this.entries = new ArrayList<>();
+    }
+
+    public DietGoalProfile getDailyProfile() {
+        return dailyProfile;
+    }
+
+    public void setDailyProfile(DietGoalProfile profile) {
+        this.dailyProfile = profile;
     }
 
     public void addFood(Food food, double servings) {
@@ -24,10 +33,19 @@ public class DailyLog implements Serializable {
         if (servings <= 0) {
             throw new IllegalArgumentException("Servings must be positive");
         }
+
+        // Check if this food already exists in log, update servings if so
+        for (LogEntry entry : entries) {
+            if (entry.getFood().equals(food)) {
+                entry.setServings(entry.getServings() + servings);
+                return; // Done updating existing entry
+            }
+        }
+
+        // Otherwise, add a new entry
         entries.add(new LogEntry(food, servings));
     }
 
-    // Overloaded removeFood to remove by index
     public void removeFood(int index) {
         if (index < 0 || index >= entries.size()) {
             throw new IndexOutOfBoundsException("Index out of bounds");
@@ -35,12 +53,10 @@ public class DailyLog implements Serializable {
         entries.remove(index);
     }
 
-    // Existing removeFood(Food food)
     public void removeFood(Food food) {
         entries.removeIf(entry -> entry.getFood().equals(food));
     }
 
-    // New updateServings method
     public void updateServings(int index, double newServings) {
         if (newServings <= 0) {
             throw new IllegalArgumentException("Servings must be positive");
@@ -49,7 +65,7 @@ public class DailyLog implements Serializable {
             throw new IndexOutOfBoundsException("Index out of bounds");
         }
         LogEntry entry = entries.get(index);
-        entries.set(index, new LogEntry(entry.getFood(), newServings));
+        entry.setServings(newServings);
     }
 
     public double getTotalCalories() {
@@ -95,6 +111,11 @@ public class DailyLog implements Serializable {
 
         public double getServings() {
             return servings;
+        }
+
+        // Added setter to allow updating servings when re-adding the same Food
+        public void setServings(double servings) {
+            this.servings = servings;
         }
     }
 }

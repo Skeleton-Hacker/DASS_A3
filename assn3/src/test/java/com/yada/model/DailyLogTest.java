@@ -170,16 +170,35 @@ public class DailyLogTest {
         assertEquals(1.0, log.getEntries().get(0).getServings(), 0.001, "Servings should not change");
     }
     
+    /**
+     * Updated test to reflect that repeated additions of the same Food are merged into a single entry.
+     */
     @Test
     public void testAddSameFoodMultipleTimes() {
         log.addFood(apple, 1.0);
         log.addFood(apple, 0.5);
-        
-        assertEquals(2, log.getEntries().size(), "Log should have two entries for the same food");
-        assertEquals(95.0 * 1.5, log.getTotalCalories(), 0.001, 
-            "Total calories should sum both entries");
+
+        // Expect a single entry with servings merged to 1.5
+        assertEquals(1, log.getEntries().size(), "Should merge repeated additions of the same Food");
+        assertEquals(1.5, log.getEntries().get(0).getServings(), 0.001, "Servings should be cumulative");
+        assertEquals(95.0 * 1.5, log.getTotalCalories(), 0.001, "Total calories should reflect merged servings");
     }
-    
+
+    /**
+     * New test checking multiple repeated additions across separate operations.
+     */
+    @Test
+    public void testAddSameFoodMultipleTimesOverMultipleSteps() {
+        log.addFood(apple, 1.0);
+        log.addFood(apple, 1.0);
+        log.addFood(apple, 2.0);
+
+        // Still only one log entry total, with servings added up to 4.0
+        assertEquals(1, log.getEntries().size(), "Should maintain a single entry even with multiple repeated additions");
+        assertEquals(4.0, log.getEntries().get(0).getServings(), 0.001, "Servings should accumulate correctly");
+        assertEquals(95.0 * 4.0, log.getTotalCalories(), 0.001, "Calories should correspond to total merged servings");
+    }
+
     @Test
     public void testAddFoodZeroServings() {
         assertThrows(IllegalArgumentException.class, () -> log.addFood(apple, 0.0));

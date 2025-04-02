@@ -4,6 +4,7 @@ import com.yada.model.*;
 import com.yada.database.DatabaseManager;
 import com.yada.command.*;
 import com.yada.calculator.*;
+import com.yada.calculator.CalorieCalculatorFactory.CalculatorType;
 import com.yada.service.FoodDataService;
 import com.yada.service.FoodDataServiceFactory;
 
@@ -23,7 +24,7 @@ public class DietManagerCLI {
         commandManager = new CommandManager();
         scanner = new Scanner(System.in);
         initializeUserProfile();
-        initializeCalorieCalculator();
+        initializeCalorieCalculator(); // Now offers 4 methods
     }
 
     private void initializeUserProfile() {
@@ -50,20 +51,31 @@ public class DietManagerCLI {
 
     private void initializeCalorieCalculator() {
         System.out.println("Select Calorie Calculation Method:");
-        System.out.println("1. Basal Metabolic Rate (BMR)");
-        System.out.println("2. Activity-Based");
+        System.out.println("1. BMR Calculator");
+        System.out.println("2. Activity-Based Calculator");
+        System.out.println("3. Mifflin-St Jeor");
+        System.out.println("4. Harris-Benedict");
+        System.out.print("Enter your choice (1-4): ");
         int choice = scanner.nextInt();
-        calorieCalculator = choice == 1 
-            ? CalorieCalculatorFactory.getCalculator(CalorieCalculatorFactory.CalculatorType.BMR)
-            : CalorieCalculatorFactory.getCalculator(CalorieCalculatorFactory.CalculatorType.ACTIVITY_BASED);
+        scanner.nextLine(); // consume leftover newline
+
+        switch (choice) {
+            case 1 -> this.calorieCalculator = CalorieCalculatorFactory.getCalculator(CalculatorType.BMR);
+            case 2 -> this.calorieCalculator = CalorieCalculatorFactory.getCalculator(CalculatorType.ACTIVITY_BASED);
+            case 3 -> this.calorieCalculator = CalorieCalculatorFactory.getCalculator(CalculatorType.MIFFLIN_ST_JEOR);
+            case 4 -> this.calorieCalculator = CalorieCalculatorFactory.getCalculator(CalculatorType.HARRIS_BENEDICT);
+            default -> {
+                System.out.println("Invalid choice, defaulting to BMR Calculator.");
+                this.calorieCalculator = CalorieCalculatorFactory.getCalculator(CalculatorType.BMR);
+            }
+        }
     }
 
     public void run() {
         while (true) {
             displayMainMenu();
             int choice = scanner.nextInt();
-            // Consume the newline after an integer input
-            scanner.nextLine();
+            scanner.nextLine(); // consume newline
             switch (choice) {
                 case 1 -> selectDateAndAddFood();
                 case 2 -> selectDateAndViewLog();
@@ -77,6 +89,8 @@ public class DietManagerCLI {
                 case 10 -> updateDietGoalProfile();
                 case 11 -> saveDatabase();
                 case 12 -> handleImportFood();
+                case 13 -> updateDailyUserProfile(promptForDate());
+                case 14 -> switchCalorieCalculationMethod(); // <-- New option to switch method
                 default -> System.out.println("Invalid choice. Try again.");
             }
         }
@@ -96,7 +110,36 @@ public class DietManagerCLI {
         System.out.println("10. Update Diet Goal Profile");
         System.out.println("11. Save Database");
         System.out.println("12. Import Food from Online Database");
+        System.out.println("13. Update Daily User Profile");
+        System.out.println("14. Switch Calorie Calculation Method"); // <-- Add new menu line
         System.out.print("Choose an option: ");
+    }
+
+    /**
+     * Allows the user to switch calculation methods any time.
+     */
+    private void switchCalorieCalculationMethod() {
+        System.out.println("Select New Calorie Calculation Method:");
+        System.out.println("1. BMR Calculator");
+        System.out.println("2. Activity-Based Calculator");
+        System.out.println("3. Mifflin-St Jeor");
+        System.out.println("4. Harris-Benedict");
+        System.out.print("Enter your choice (1-4): ");
+        
+        int choice = scanner.nextInt();
+        scanner.nextLine(); // consume leftover newline
+        
+        switch (choice) {
+            case 1 -> this.calorieCalculator = CalorieCalculatorFactory.getCalculator(CalculatorType.BMR);
+            case 2 -> this.calorieCalculator = CalorieCalculatorFactory.getCalculator(CalculatorType.ACTIVITY_BASED);
+            case 3 -> this.calorieCalculator = CalorieCalculatorFactory.getCalculator(CalculatorType.MIFFLIN_ST_JEOR);
+            case 4 -> this.calorieCalculator = CalorieCalculatorFactory.getCalculator(CalculatorType.HARRIS_BENEDICT);
+            default -> {
+                System.out.println("Invalid choice; no change made.");
+                return;
+            }
+        }
+        System.out.println("Switched to " + this.calorieCalculator.getCalculatorName() + " successfully!");
     }
 
     private void saveDatabase() {
@@ -686,6 +729,58 @@ public class DietManagerCLI {
         dbManager.addBasicFood(selectedFood);
         
         System.out.println("Food imported successfully: " + selectedFood.getIdentifier());
+    }
+
+    private void updateDailyUserProfile(LocalDate date) {
+        DailyLog log = databaseManager.getDailyLog(date);
+        
+        // If today's log has no profile, try to copy from the previous day or fall back to the global userProfile
+        DietGoalProfile oldProfile = log.getDailyProfile();
+        if (oldProfile == null) {
+            // A simple placeholder to "carry over" from userProfile or a previous day's log
+            oldProfile = userProfile; 
+        }
+
+        System.out.println("Updating daily user info for " + date + ":");
+        System.out.print("New Height (cm) [" + oldProfile.getHeight() + "]: ");
+        String heightInput = scanner.nextLine().trim();
+        double newHeight = heightInput.isEmpty() ? oldProfile.getHeight() : Double.parseDouble(heightInput);
+
+        System.out.print("New Age [" + oldProfile.getAge() + "]: ");
+        String ageInput = scanner.nextLine().trim();
+        int newAge = ageInput.isEmpty() ? oldProfile.getAge() : Integer.parseInt(ageInput);
+
+        System.out.print("New Weight (kg) [" + oldProfile.getWeight() + "]: ");
+        String weightInput = scanner.nextLine().trim();
+        double newWeight = weightInput.isEmpty() ? oldProfile.getWeight() : Double.parseDouble(weightInput);
+
+        // Choose activity level or keep the old one
+        DietGoalProfile.ActivityLevel[] levels = DietGoalProfile.ActivityLevel.values();
+        System.out.println("Select Activity Level (or press Enter to keep " + oldProfile.getActivityLevel() + "):");
+        for (int i = 0; i < levels.length; i++) {
+            System.out.printf("%d. %s\n", i + 1, levels[i]);
+        }
+        System.out.print("Choice: ");
+        String levelInput = scanner.nextLine().trim();
+        DietGoalProfile.ActivityLevel newLevel = oldProfile.getActivityLevel();
+        if (!levelInput.isEmpty()) {
+            int choice = Integer.parseInt(levelInput);
+            if (choice >= 1 && choice <= levels.length) {
+                newLevel = levels[choice - 1];
+            }
+        }
+
+        // Build a new DietGoalProfile (keeping the same gender here, or re-prompt if desired)
+        DietGoalProfile updatedProfile = new DietGoalProfile.Builder()
+            .gender(oldProfile.getGender())
+            .height(newHeight)
+            .weight(newWeight)
+            .age(newAge)
+            .activityLevel(newLevel)
+            .build();
+
+        log.setDailyProfile(updatedProfile);
+        System.out.println("Daily user info updated for " + date);
     }
 
     public static void main(String[] args) {
