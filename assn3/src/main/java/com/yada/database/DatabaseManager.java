@@ -4,6 +4,7 @@ import com.yada.model.BasicFood;
 import com.yada.model.CompositeFood;
 import com.yada.model.DailyLog;
 import com.yada.model.Food;
+import com.yada.model.DietGoalProfile;
 
 import java.io.*;
 import java.time.LocalDate;
@@ -326,7 +327,25 @@ public class DatabaseManager {
     }
 
     public DailyLog getDailyLog(LocalDate date) {
-        return dailyLogs.computeIfAbsent(date, DailyLog::new);
+        DailyLog log = dailyLogs.computeIfAbsent(date, DailyLog::new);
+        // If no daily profile is set, try to seed it with the previous day's profile.
+        if (log.getDailyProfile() == null) {
+            LocalDate prevDate = date.minusDays(1);
+            DailyLog prevLog = dailyLogs.get(prevDate);
+            if (prevLog != null && prevLog.getDailyProfile() != null) {
+                // Create a new profile for the current day using previous day's values.
+                DietGoalProfile prevProfile = prevLog.getDailyProfile();
+                DietGoalProfile newProfile = new DietGoalProfile.Builder()
+                        .gender(prevProfile.getGender())
+                        .height(prevProfile.getHeight())
+                        .age(prevProfile.getAge())
+                        .weight(prevProfile.getWeight())
+                        .activityLevel(prevProfile.getActivityLevel())
+                        .build();
+                log.setDailyProfile(newProfile);
+            }
+        }
+        return log;
     }
 
     public List<BasicFood> getBasicFoods() {

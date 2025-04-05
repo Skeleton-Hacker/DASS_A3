@@ -100,7 +100,7 @@ public class RemoveFoodCommandTest {
         removeAppleCmd.undo();
 
         assertEquals(2, log.getEntries().size(), "Apple is back");
-        assertEquals(3.0, log.getEntries().get(1).getServings(), 0.001, "Servings restored for apple");
+        assertEquals(3.0, log.getEntries().get(0).getServings(), 0.001, "Servings restored for apple");
     }
 
     // make index > size

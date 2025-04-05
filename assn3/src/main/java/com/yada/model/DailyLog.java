@@ -73,6 +73,16 @@ public class DailyLog implements Serializable {
         entry.setServings(newServings);
     }
 
+    public void insertEntryAt(int index, LogEntry entry) {
+        if (entry == null) {
+            throw new IllegalArgumentException("LogEntry cannot be null");
+        }
+        if (index < 0 || index > entries.size()) { // allow insertion at entries.size()
+            throw new IndexOutOfBoundsException("Index out of bounds");
+        }
+        entries.add(index, entry);
+    }
+
     public double getTotalCalories() {
         return entries.stream()
             .mapToDouble(entry -> entry.getFood().getCaloriesPerServing() * entry.getServings())

@@ -68,7 +68,8 @@ public class RemoveFoodCommand implements Command {
     public void undo() {
         // Only restore if execute() was called
         if (executed && removedFood != null) {
-            dailyLog.addFood(removedFood, removedServings);
+            // Reinsert the removed entry at its original index
+            dailyLog.insertEntryAt(index, new DailyLog.LogEntry(removedFood, removedServings));
         }
     }
 }

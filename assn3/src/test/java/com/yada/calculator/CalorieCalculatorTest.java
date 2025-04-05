@@ -12,49 +12,12 @@ public class CalorieCalculatorTest {
 
     private DietGoalProfile maleProfile;
     private DietGoalProfile femaleProfile;
-    private ActivityBasedCalculator activityCalculator;
-    private BMRCalculator bmrCalculator;
+    private MifflinStJeorCalculator mifflinCalculator;
+    private HarrisBenedictCalculator harrisCalculator;
 
     @BeforeEach
     public void setUp() {
-        // For BMR tests: omit activityLevel so we get a pure BMR calculation
         maleProfile = new DietGoalProfile.Builder()
-            .gender(DietGoalProfile.Gender.MALE)
-            .height(180.0)
-            .weight(80.0)
-            .age(30)
-            .build();
-
-        femaleProfile = new DietGoalProfile.Builder()
-            .gender(DietGoalProfile.Gender.FEMALE)
-            .height(165.0)
-            .weight(60.0)
-            .age(25)
-            .build();
-
-        // Create the calculators
-        activityCalculator = new ActivityBasedCalculator();
-        bmrCalculator = new BMRCalculator();
-    }
-
-    @Test
-    public void testBMRCalculatorMale() {
-        double expectedBMR = 88.362 + (13.397 * 80.0) + (4.799 * 180.0) - (5.677 * 30);
-        double calculatedBMR = bmrCalculator.calculateCalories(maleProfile);
-        assertEquals(expectedBMR, calculatedBMR, 1.0, "Male BMR should match Harris-Benedict formula without activity.");
-    }
-
-    @Test
-    public void testBMRCalculatorFemale() {
-        double expectedBMR = 447.593 + (9.247 * 60.0) + (3.098 * 165.0) - (4.330 * 25);
-        double calculatedBMR = bmrCalculator.calculateCalories(femaleProfile);
-        assertEquals(expectedBMR, calculatedBMR, 1.0, "Female BMR should match Harris-Benedict formula without activity.");
-    }
-
-    @Test
-    public void testActivityBasedCalculatorMale() {
-        // Here we define a version of the male profile WITH an activity level
-        DietGoalProfile maleProfileWithActivity = new DietGoalProfile.Builder()
             .gender(DietGoalProfile.Gender.MALE)
             .height(180.0)
             .weight(80.0)
@@ -62,19 +25,7 @@ public class CalorieCalculatorTest {
             .activityLevel(DietGoalProfile.ActivityLevel.MODERATELY_ACTIVE)
             .build();
 
-        double baseBMR = bmrCalculator.calculateCalories(maleProfileWithActivity);
-        double multiplier = DietGoalProfile.ActivityLevel.MODERATELY_ACTIVE.getMultiplier();
-        double expectedCalories = baseBMR * multiplier;
-
-        double calculatedCalories = activityCalculator.calculateCalories(maleProfileWithActivity);
-        assertEquals(expectedCalories, calculatedCalories, 1.0, 
-            "Activity-based calculation should multiply the BMR by the user’s activity level.");
-    }
-
-    @Test
-    public void testActivityBasedCalculatorFemale() {
-        // Same approach for the female profile
-        DietGoalProfile femaleProfileWithActivity = new DietGoalProfile.Builder()
+        femaleProfile = new DietGoalProfile.Builder()
             .gender(DietGoalProfile.Gender.FEMALE)
             .height(165.0)
             .weight(60.0)
@@ -82,13 +33,45 @@ public class CalorieCalculatorTest {
             .activityLevel(DietGoalProfile.ActivityLevel.LIGHTLY_ACTIVE)
             .build();
 
-        double baseBMR = bmrCalculator.calculateCalories(femaleProfileWithActivity);
-        double multiplier = DietGoalProfile.ActivityLevel.LIGHTLY_ACTIVE.getMultiplier();
-        double expectedCalories = baseBMR * multiplier;
+        mifflinCalculator = new MifflinStJeorCalculator();
+        harrisCalculator = new HarrisBenedictCalculator();
+    }
 
-        double calculatedCalories = activityCalculator.calculateCalories(femaleProfileWithActivity);
-        assertEquals(expectedCalories, calculatedCalories, 1.0, 
-            "Should multiply BMR by lightly active multiplier.");
+    @Test
+    public void testMifflinStJeorCalculatorMale() {
+        double calculated = mifflinCalculator.calculateCalories(maleProfile);
+        // Expected value computed externally (allow some tolerance)
+        double expected = 10 * maleProfile.getWeight() + 6.25 * maleProfile.getHeight() - 5 * maleProfile.getAge() + 5;
+        expected = expected * maleProfile.getActivityLevel().getMultiplier();
+        assertEquals(expected, calculated, 1.0, "Mifflin-St Jeor Male calculator should match expected formula");
+    }
+
+    @Test
+    public void testHarrisBenedictCalculatorFemale() {
+        double calculated = harrisCalculator.calculateCalories(femaleProfile);
+        // Expected value computed externally for Harris-Benedict
+        double expected = 447.593 + (9.247 * femaleProfile.getWeight())
+                + (3.098 * femaleProfile.getHeight())
+                - (4.330 * femaleProfile.getAge());
+        expected = expected * femaleProfile.getActivityLevel().getMultiplier();
+        assertEquals(expected, calculated, 1.0, "Harris-Benedict Female calculator should match expected formula");
+    }
+
+    @ParameterizedTest
+    @EnumSource(DietGoalProfile.ActivityLevel.class)
+    public void testAllActivityLevels(DietGoalProfile.ActivityLevel level) {
+        DietGoalProfile profile = new DietGoalProfile.Builder()
+            .gender(DietGoalProfile.Gender.MALE)
+            .height(180.0)
+            .weight(80.0)
+            .age(30)
+            .activityLevel(level)
+            .build();
+
+        double mifflinCalc = mifflinCalculator.calculateCalories(profile);
+        double harrisCalc = harrisCalculator.calculateCalories(profile);
+        // Simply check that both calculators return a positive calorie count
+        assertTrue(mifflinCalc > 0 && harrisCalc > 0, "Calorie calculations should be positive for any activity level");
     }
 
     @Test
@@ -100,7 +83,7 @@ public class CalorieCalculatorTest {
                 .weight(80.0)
                 .age(30)
                 .activityLevel(DietGoalProfile.ActivityLevel.MODERATELY_ACTIVE)
-                .build(); // This is where the exception is thrown
+                .build();
         });
         assertTrue(exception.getMessage().contains("Height must be positive"));
     }
@@ -111,7 +94,7 @@ public class CalorieCalculatorTest {
             new DietGoalProfile.Builder()
                 .gender(DietGoalProfile.Gender.MALE)
                 .height(180.0)
-                .weight(0.0)  // invalid weight
+                .weight(0.0)
                 .age(30)
                 .activityLevel(DietGoalProfile.ActivityLevel.MODERATELY_ACTIVE)
                 .build();
@@ -126,7 +109,7 @@ public class CalorieCalculatorTest {
                 .gender(DietGoalProfile.Gender.MALE)
                 .height(180.0)
                 .weight(80.0)
-                .age(0)  // invalid age
+                .age(0)
                 .activityLevel(DietGoalProfile.ActivityLevel.MODERATELY_ACTIVE)
                 .build();
         });
@@ -143,30 +126,10 @@ public class CalorieCalculatorTest {
             .activityLevel(DietGoalProfile.ActivityLevel.MODERATELY_ACTIVE);
 
         Exception exception = assertThrows(IllegalArgumentException.class, () -> {
-            // We don't set a gender, which should cause build() to throw an exception
             DietGoalProfile invalidProfile = builder.build();
-            bmrCalculator.calculateCalories(invalidProfile);
+            mifflinCalculator.calculateCalories(invalidProfile);
         });
 
         assertTrue(exception.getMessage().contains("Gender cannot be null"));
-    }
-
-    @ParameterizedTest
-    @EnumSource(DietGoalProfile.ActivityLevel.class)
-    public void testAllActivityLevels(DietGoalProfile.ActivityLevel level) {
-        DietGoalProfile profile = new DietGoalProfile.Builder()
-            .gender(DietGoalProfile.Gender.MALE)
-            .height(180.0)
-            .weight(80.0)
-            .age(30)
-            .activityLevel(level)
-            .build();
-
-        double bmr = bmrCalculator.calculateCalories(profile);
-        double expectedCalories = bmr * level.getMultiplier();
-        double calculatedCalories = activityCalculator.calculateCalories(profile);
-
-        assertEquals(expectedCalories, calculatedCalories, 1.0,
-            "Activity-based calculation should work for all activity levels");
     }
 }
