@@ -83,15 +83,15 @@ public class DietManagerCLI {
                 case 3 -> checkCalorieGoalForDate();
                 case 4 -> undoLastAction();
                 case 5 -> saveAndExit();
-                case 6 -> System.exit(0);
-                case 7 -> addNewBasicFood();
-                case 8 -> defineNewCompositeFood();
-                case 9 -> selectUpdateDailyLog();
-                case 10 -> updateDietGoalProfile();
-                case 11 -> saveDatabase();
-                case 12 -> handleImportFood();
-                case 13 -> updateDailyUserProfile(promptForDate());
-                case 14 -> switchCalorieCalculationMethod();
+                // case 6 -> System.exit(0);
+                case 6 -> addNewBasicFood();
+                case 7 -> defineNewCompositeFood();
+                case 8 -> selectUpdateDailyLog();
+                case 9 -> updateDietGoalProfile();
+                case 10 -> saveDatabase();
+                case 11 -> handleImportFood();
+                case 12 -> updateDailyUserProfile(promptForDate());
+                case 13 -> switchCalorieCalculationMethod();
                 default -> System.out.println("Invalid choice. Try again.");
             }
         }
@@ -104,15 +104,15 @@ public class DietManagerCLI {
         System.out.println("3. Check Calorie Goal");
         System.out.println("4. Undo Last Action");
         System.out.println("5. Save and Exit");
-        System.out.println("6. Exit Without Saving");
-        System.out.println("7. Add New Basic Food");
-        System.out.println("8. Define New Composite Food");
-        System.out.println("9. Manage Daily Log by Date");
-        System.out.println("10. Update Diet Goal Profile");
-        System.out.println("11. Save Database");
-        System.out.println("12. Import Food from Online Database");
-        System.out.println("13. Update Daily User Profile");
-        System.out.println("14. Switch Calorie Calculation Method");
+        // System.out.println("6. Exit Without Saving");
+        System.out.println("6. Add New Basic Food");
+        System.out.println("7. Define New Composite Food");
+        System.out.println("8. Manage Daily Log by Date");
+        System.out.println("9. Update Diet Goal Profile");
+        System.out.println("10. Save Database");
+        System.out.println("11. Import Food from Online Database");
+        System.out.println("12. Update Daily User Profile");
+        System.out.println("13. Switch Calorie Calculation Method");
         System.out.print("Choose an option: ");
     }
 
