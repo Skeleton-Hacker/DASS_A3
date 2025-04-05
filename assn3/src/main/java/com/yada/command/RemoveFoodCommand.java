@@ -23,9 +23,9 @@ public class RemoveFoodCommand implements Command {
         if (index >= dailyLog.getEntries().size()) {
             throw new IndexOutOfBoundsException("Index out of bounds: " + index);
         }
-
         this.dailyLog = dailyLog;
         this.index = index;
+
     }
 
     /**

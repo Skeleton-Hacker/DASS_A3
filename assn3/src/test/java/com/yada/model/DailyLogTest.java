@@ -227,4 +227,18 @@ public class DailyLogTest {
         assertNotEquals(log1, differentDate, "Logs with different dates should not be equal");
         assertEquals(log1.hashCode(), log2.hashCode(), "Equal logs should have same hash code");
     }
+
+    @Test
+    public void testInvalidDate() {
+        // Expect IllegalArgumentException when a null date is passed to the DailyLog constructor.
+        assertThrows(IllegalArgumentException.class, () -> new DailyLog(null),
+            "Creating a DailyLog with a null date should throw IllegalArgumentException");
+    }
+
+    @Test
+    public void testFutureDate() {
+        LocalDate futureDate = LocalDate.now().plusDays(1);
+        assertThrows(IllegalArgumentException.class, () -> new DailyLog(futureDate),
+            "Creating a DailyLog with a future date should throw IllegalArgumentException");
+    }
 }

@@ -1,6 +1,7 @@
 package com.yada.model;
 
 import java.util.List;
+import java.util.Objects;
 
 public class BasicFood extends Food {
     private double caloriesPerServing;
@@ -33,6 +34,19 @@ public class BasicFood extends Food {
     @Override
     public double getCaloriesPerServing() {
         return caloriesPerServing;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        BasicFood other = (BasicFood) o;
+        return Objects.equals(getIdentifier(), other.getIdentifier());
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(getIdentifier());
     }
 
     // Getters for all the new nutritional information
@@ -112,7 +126,7 @@ public class BasicFood extends Food {
         // }
         
         public BasicFood build() {
-if (identifier == null || identifier.trim().isEmpty()) {
+            if (identifier == null || identifier.trim().isEmpty()) {
                 throw new IllegalArgumentException("Identifier cannot be null or empty");
             }
             if (keywords == null) {

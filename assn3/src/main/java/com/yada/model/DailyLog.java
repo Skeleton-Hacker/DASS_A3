@@ -14,6 +14,12 @@ public class DailyLog implements Serializable {
     private DietGoalProfile dailyProfile;
 
     public DailyLog(LocalDate date) {
+        if (date == null) {
+            throw new IllegalArgumentException("Date cannot be null");
+        }
+        if (date.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("Date cannot be in the future");
+        }
         this.date = date;
         this.entries = new ArrayList<>();
     }
@@ -27,23 +33,22 @@ public class DailyLog implements Serializable {
     }
 
     public void addFood(Food food, double servings) {
-        if (food == null) {
-            throw new IllegalArgumentException("Food cannot be null");
-        }
+        // Merge repeated adds into one entry
         if (servings <= 0) {
             throw new IllegalArgumentException("Servings must be positive");
         }
-
-        // Check if this food already exists in log, update servings if so
+        if(food == null) {
+            throw new IllegalArgumentException("Food cannot be null");
+        }
         for (LogEntry entry : entries) {
             if (entry.getFood().equals(food)) {
                 entry.setServings(entry.getServings() + servings);
-                return; // Done updating existing entry
+                return;
             }
         }
-
-        // Otherwise, add a new entry
-        entries.add(new LogEntry(food, servings));
+        // Otherwise create a new entry
+        LogEntry newEntry = new LogEntry(food, servings);
+        entries.add(newEntry);
     }
 
     public void removeFood(int index) {
