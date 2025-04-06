@@ -82,7 +82,7 @@ assn3/
 2. **Run the Application:**  
    To start the application, use:
    ```
-   mvn exec:java -Dexec.mainClass="com.yada.ui.DietManagerCLI
+   mvn exec:java -Dexec.mainClass="com.yada.ui.DietManagerCLI"
    ```
 
 3. **Using the Application:**  
