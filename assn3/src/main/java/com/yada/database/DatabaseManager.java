@@ -348,6 +348,10 @@ public class DatabaseManager {
         return log;
     }
 
+    public DailyLog getExistingDailyLog(LocalDate date) {
+        return dailyLogs.get(date); // Returns null if absent
+    }
+
     public List<BasicFood> getBasicFoods() {
         return new ArrayList<>(basicFoods);
     }

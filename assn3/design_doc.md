@@ -1,5 +1,5 @@
-
 ```mermaid
+
 classDiagram
     %% Package: com.yada.ui
     class DietManagerCLI {
@@ -31,16 +31,14 @@ classDiagram
         +String getCalculatorName()
     }
 
-    class BMRCalculator {
+    class HarrisBenedictCalculator {
         +double calculateCalories(DietGoalProfile profile)
         +String getCalculatorName()
-        -double calculateBasalMetabolicRate(DietGoalProfile profile)
     }
 
-    class ActivityBasedCalculator {
+    class MifflinStJeorCalculator {
         +double calculateCalories(DietGoalProfile profile)
         +String getCalculatorName()
-        -double getActivityMultiplier(DietGoalProfile.ActivityLevel level)
     }
 
     class CalorieCalculatorFactory {
@@ -49,8 +47,8 @@ classDiagram
 
     class CalculatorType {
         <<enum>>
-        BMR
-        ACTIVITY_BASED
+        HARRIS_BENEDICT
+        MIFFLIN_ST_JEOR
     }
 
     %% Package: com.yada.command
@@ -77,6 +75,7 @@ classDiagram
         -double removedServings
         -boolean executed
         +RemoveFoodCommand(DailyLog dailyLog, int index)
+        +RemoveFoodCommand(DailyLog dailyLog, Food food)
         +void execute()
         +void undo()
     }
@@ -94,17 +93,19 @@ classDiagram
 
     %% Package: com.yada.database
     class DatabaseManager {
+        -static DatabaseManager instance
         -List<BasicFood> basicFoods
         -List<CompositeFood> compositeFoods
         -Map<LocalDate, DailyLog> dailyLogs
-        -static DatabaseManager instance
         +static synchronized DatabaseManager getInstance()
         +boolean loadDatabase()
         +void saveDatabase()
         +void addBasicFood(BasicFood food)
         +void addCompositeFood(CompositeFood food)
         +void addDailyLog(DailyLog log)
+        +Food findFoodById(String identifier)
         +DailyLog getDailyLog(LocalDate date)
+        +DailyLog getExistingDailyLog(LocalDate date)
         +List<BasicFood> getBasicFoods()
         +List<CompositeFood> getCompositeFoods()
         +List<Food> findFoodsByKeywords(List<String> keywords, SearchMode mode)
@@ -130,26 +131,12 @@ classDiagram
         +double getCaloriesPerServing()
     }
 
-    class BasicFoodBuilder {
-        +Builder identifier(String identifier)
-        +Builder keywords(List<String> keywords)
-        +Builder caloriesPerServing(double calories)
-        +BasicFood build()
-    }
-
     class CompositeFood {
         -List<FoodComponent> components
         +CompositeFood(String identifier, List<String> keywords)
         +void addComponent(Food food, double servings)
         +double getCaloriesPerServing()
         +List<FoodComponent> getComponents()
-    }
-
-    class CompositeFoodBuilder {
-        +Builder identifier(String identifier)
-        +Builder keywords(List<String> keywords)
-        +Builder addComponent(Food food, double servings)
-        +CompositeFood build()
     }
 
     class FoodComponent {
@@ -162,11 +149,14 @@ classDiagram
     class DailyLog {
         -LocalDate date
         -List<LogEntry> entries
+        -DietGoalProfile dailyProfile
         +DailyLog(LocalDate date)
         +void addFood(Food food, double servings)
         +void removeFood(int index)
         +void removeFood(Food food)
         +void updateServings(int index, double newServings)
+        +void setDailyProfile(DietGoalProfile profile)
+        +DietGoalProfile getDailyProfile()
         +double getTotalCalories()
         +LocalDate getDate()
         +List<LogEntry> getEntries()
@@ -175,8 +165,10 @@ classDiagram
     class LogEntry {
         -Food food
         -double servings
+        +LogEntry(Food food, double servings)
         +Food getFood()
         +double getServings()
+        +void setServings(double servings)
     }
 
     class DietGoalProfile {
@@ -190,15 +182,6 @@ classDiagram
         +int getAge()
         +Gender getGender()
         +ActivityLevel getActivityLevel()
-    }
-
-    class DietGoalProfileBuilder {
-        +Builder weight(double weight)
-        +Builder height(double height)
-        +Builder age(int age)
-        +Builder gender(Gender gender)
-        +Builder activityLevel(ActivityLevel activityLevel)
-        +DietGoalProfile build()
     }
 
     class Gender {
@@ -243,8 +226,8 @@ classDiagram
     DietManagerCLI --> CalorieCalculator : uses
     DietManagerCLI --> DietGoalProfile : uses
     DietManagerCLI --> FoodDataService : uses
-    CalorieCalculator <|.. BMRCalculator
-    CalorieCalculator <|.. ActivityBasedCalculator
+    CalorieCalculator <|.. HarrisBenedictCalculator
+    CalorieCalculator <|.. MifflinStJeorCalculator
     CalorieCalculatorFactory --> CalorieCalculator : creates
     CalorieCalculatorFactory --> CalculatorType : uses
     Command <|.. AddFoodCommand
@@ -262,3 +245,4 @@ classDiagram
     DietGoalProfile --> ActivityLevel : uses
     FoodDataService <|.. UsdaFoodDataService
     FoodDataServiceFactory --> FoodDataService : manages
+```

@@ -24,8 +24,30 @@ public class DietManagerCLI {
         databaseManager = DatabaseManager.getInstance();
         commandManager = new CommandManager();
         scanner = new Scanner(System.in);
-        initializeUserProfile();
-        initializeCalorieCalculator(); // Now offers 4 methods
+
+        // Attempt to use a profile from the previous day
+        if (!useProfileFromPreviousDay()) {
+            // If no previous profile is found, prompt new details
+            initializeUserProfile();
+        }
+
+        initializeCalorieCalculator(); // Offers multiple methods
+    }
+
+    private boolean useProfileFromPreviousDay() {
+        // Check exactly one day back
+        LocalDate yesterday = LocalDate.now().minusDays(1);
+
+        // Option 1: Add a getExistingDailyLog method in DatabaseManager
+        DailyLog prevLog = databaseManager.getExistingDailyLog(yesterday);
+        // (Which simply returns dailyLogs.get(date) or null if not found.)
+
+        if (prevLog != null && prevLog.getDailyProfile() != null) {
+            userProfile = prevLog.getDailyProfile();
+            System.out.println("Previous day's profile found. Using profile from " + yesterday + ".");
+            return true;
+        }
+        return false;
     }
 
     private void initializeUserProfile() {
