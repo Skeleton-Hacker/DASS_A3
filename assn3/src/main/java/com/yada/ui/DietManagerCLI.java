@@ -37,16 +37,24 @@ public class DietManagerCLI {
     private boolean useProfileFromPreviousDay() {
         // Check exactly one day back
         LocalDate yesterday = LocalDate.now().minusDays(1);
+        LocalDate today = LocalDate.now();
 
         // Option 1: Add a getExistingDailyLog method in DatabaseManager
         DailyLog prevLog = databaseManager.getExistingDailyLog(yesterday);
+        DailyLog todayLog = databaseManager.getExistingDailyLog(today);
         // (Which simply returns dailyLogs.get(date) or null if not found.)
 
-        if (prevLog != null && prevLog.getDailyProfile() != null) {
+        if(todayLog != null && todayLog.getDailyProfile() != null) {
+            userProfile = todayLog.getDailyProfile();
+            System.out.println("Today's profile found. Using profile from " + today + ".");
+            return true;
+        }
+        else if (prevLog != null && prevLog.getDailyProfile() != null) {
             userProfile = prevLog.getDailyProfile();
             System.out.println("Previous day's profile found. Using profile from " + yesterday + ".");
             return true;
         }
+        System.out.println("No previous profile found. Please set up a new profile.");
         return false;
     }
 
