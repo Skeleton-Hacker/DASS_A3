@@ -16,6 +16,7 @@ public class DatabaseManager {
     private static final String BASIC_FOODS_FILE = DATA_DIR + "/basic_foods.csv";
     private static final String COMPOSITE_FOODS_FILE = DATA_DIR + "/composite_foods.csv";
     private static final String DAILY_LOGS_FILE = DATA_DIR + "/daily_logs.csv";
+    private static final String USER_PROFILES_FILE = DATA_DIR + "/user_profiles.csv"; // New file
 
     public enum SearchMode {
         ANY,
@@ -25,6 +26,7 @@ public class DatabaseManager {
     private List<BasicFood> basicFoods;
     private List<CompositeFood> compositeFoods;
     private Map<LocalDate, DailyLog> dailyLogs;
+    private Map<LocalDate, DietGoalProfile> userProfiles = new HashMap<>();
 
     private static DatabaseManager instance;
 
@@ -32,14 +34,9 @@ public class DatabaseManager {
         basicFoods = new ArrayList<>();
         compositeFoods = new ArrayList<>();
         dailyLogs = new HashMap<>();
-
-        File dataDir = new File(DATA_DIR);
-        if (!dataDir.exists()) {
-            if (!dataDir.mkdirs()) {
-                System.err.println("Warning: Could not create data directory. Saving may fail.");
-            }
-        }
         loadDatabase();
+        // Load user profiles
+        loadUserProfiles();
     }
 
     public static synchronized DatabaseManager getInstance() {
@@ -231,6 +228,7 @@ public class DatabaseManager {
         saveBasicFoods();
         saveCompositeFoods();
         saveDailyLogs();
+        saveUserProfiles(); // New call
     }
 
     private void saveBasicFoods() {
@@ -283,11 +281,70 @@ public class DatabaseManager {
         }
     }
 
+    private void saveUserProfiles() {
+        try (PrintWriter writer = new PrintWriter(new FileWriter(USER_PROFILES_FILE))) {
+            // CSV header
+            writer.println("date,gender,height,age,weight,activity");
+            for (Map.Entry<LocalDate, DietGoalProfile> entry : userProfiles.entrySet()) {
+                LocalDate date = entry.getKey();
+                DietGoalProfile dp = entry.getValue();
+                writer.println(String.format(
+                    "%s,%s,%.2f,%d,%.2f,%s",
+                    date.toString(),
+                    dp.getGender().name(),
+                    dp.getHeight(),
+                    dp.getAge(),
+                    dp.getWeight(),
+                    dp.getActivityLevel().name()
+                ));
+            }
+        } catch (IOException e) {
+            System.err.println("Error saving user profile data: " + e.getMessage());
+        }
+    }
+
     private String escapeField(String field) {
         if (field.contains(",") || field.contains("\"") || field.contains("\n")) {
             return "\"" + field.replace("\"", "\"\"") + "\"";
         }
         return field;
+    }
+
+    private void loadUserProfiles() {
+        File profileFile = new File(USER_PROFILES_FILE);
+        if (!profileFile.exists() || profileFile.length() == 0) {
+            return; // no profiles yet
+        }
+        try (BufferedReader reader = new BufferedReader(new FileReader(profileFile))) {
+            String header = reader.readLine(); // e.g. "date,gender,height,age,weight,activity"
+            String line;
+            while ((line = reader.readLine()) != null) {
+                parseUserProfile(line);
+            }
+        } catch (IOException e) {
+            System.err.println("Error loading user profile data: " + e.getMessage());
+        }
+    }
+
+    private void parseUserProfile(String line) {
+        String[] parts = splitCsvLine(line); 
+        if (parts.length < 6) return;
+        LocalDate date = LocalDate.parse(parts[0].trim());
+        DietGoalProfile.Gender gender = DietGoalProfile.Gender.valueOf(parts[1].trim());
+        double height = Double.parseDouble(parts[2].trim());
+        int age = Integer.parseInt(parts[3].trim());
+        double weight = Double.parseDouble(parts[4].trim());
+        DietGoalProfile.ActivityLevel activity = DietGoalProfile.ActivityLevel.valueOf(parts[5].trim());
+
+        DietGoalProfile profile = new DietGoalProfile
+                .Builder()
+                .gender(gender)
+                .height(height)
+                .age(age)
+                .weight(weight)
+                .activityLevel(activity)
+                .build();
+        userProfiles.put(date, profile);
     }
 
     public Food findFoodById(String identifier) {
@@ -358,6 +415,14 @@ public class DatabaseManager {
 
     public List<CompositeFood> getCompositeFoods() {
         return new ArrayList<>(compositeFoods);
+    }
+
+    public DietGoalProfile getProfileForDate(LocalDate date) {
+        return userProfiles.get(date);
+    }
+
+    public void setProfileForDate(LocalDate date, DietGoalProfile profile) {
+        userProfiles.put(date, profile);
     }
 
     /**

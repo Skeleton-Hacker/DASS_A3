@@ -35,25 +35,28 @@ public class DietManagerCLI {
     }
 
     private boolean useProfileFromPreviousDay() {
-        // Check exactly one day back
-        LocalDate yesterday = LocalDate.now().minusDays(1);
         LocalDate today = LocalDate.now();
+        LocalDate yesterday = today.minusDays(1);
 
-        // Option 1: Add a getExistingDailyLog method in DatabaseManager
-        DailyLog prevLog = databaseManager.getExistingDailyLog(yesterday);
-        DailyLog todayLog = databaseManager.getExistingDailyLog(today);
-        // (Which simply returns dailyLogs.get(date) or null if not found.)
-
-        if(todayLog != null && todayLog.getDailyProfile() != null) {
-            userProfile = todayLog.getDailyProfile();
+        // Try to get today's profile first
+        DietGoalProfile todayProfile = databaseManager.getProfileForDate(today);
+        if (todayProfile != null) {
+            userProfile = todayProfile;
             System.out.println("Today's profile found. Using profile from " + today + ".");
             return true;
         }
-        else if (prevLog != null && prevLog.getDailyProfile() != null) {
-            userProfile = prevLog.getDailyProfile();
+
+        // Otherwise check yesterday's profile
+        DietGoalProfile yestProfile = databaseManager.getProfileForDate(yesterday);
+        if (yestProfile != null) {
+            userProfile = yestProfile;
             System.out.println("Previous day's profile found. Using profile from " + yesterday + ".");
+            // Store the same profile for today
+            databaseManager.setProfileForDate(today, userProfile);
+            databaseManager.saveDatabase();
             return true;
         }
+
         System.out.println("No previous profile found. Please set up a new profile.");
         return false;
     }
@@ -78,6 +81,11 @@ public class DietManagerCLI {
             .weight(weight)
             .activityLevel(activityLevel)
             .build();
+
+        // Save in user_profiles.csv for "today"
+        LocalDate today = LocalDate.now();
+        databaseManager.setProfileForDate(today, userProfile);
+        databaseManager.saveDatabase();
     }
 
     private void initializeCalorieCalculator() {
