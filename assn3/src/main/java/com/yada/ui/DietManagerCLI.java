@@ -82,10 +82,9 @@ public class DietManagerCLI {
             .activityLevel(activityLevel)
             .build();
 
-        // Save in user_profiles.csv for "today"
         LocalDate today = LocalDate.now();
-        databaseManager.setProfileForDate(today, userProfile);
-        databaseManager.saveDatabase();
+        databaseManager.setProfileForDate(today, userProfile); // store in user_profiles
+        databaseManager.saveDatabase(); // ensure CSV is updated
     }
 
     private void initializeCalorieCalculator() {
@@ -160,11 +159,11 @@ public class DietManagerCLI {
     private void updateDietGoalProfile() {
         LocalDate date = promptForDate();
         DailyLog log = databaseManager.getDailyLog(date);
-        // If no daily profile is set, start with the global user profile.
         DietGoalProfile oldProfile = log.getDailyProfile();
         if (oldProfile == null) {
-            oldProfile = userProfile;
+            oldProfile = userProfile; // fallback
         }
+
         System.out.println("Updating complete daily profile for " + date + ":");
         
         // Update Gender
@@ -220,8 +219,12 @@ public class DietManagerCLI {
                 .weight(newWeight)
                 .activityLevel(newActivity)
                 .build();
-                
+
         log.setDailyProfile(updatedProfile);
+        // Also store in user_profiles.csv
+        databaseManager.setProfileForDate(date, updatedProfile);
+        databaseManager.saveDatabase();
+
         System.out.println("Daily profile updated for " + date);
     }
 
@@ -603,6 +606,8 @@ public class DietManagerCLI {
             .build();
 
         log.setDailyProfile(updatedProfile);
+        databaseManager.setProfileForDate(date, updatedProfile);
+        databaseManager.saveDatabase();
         System.out.println("Daily user info updated for " + date);
     }
 
