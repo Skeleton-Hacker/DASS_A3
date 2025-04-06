@@ -118,3 +118,6 @@ The application includes unit tests for key functionality.
 - Java 17 or later.
 - JUnit (for testing; include on your classpath).
 - No external libraries are required for the core functionality.
+
+## Assumptions
+1. The user loves CLI and doesn't want a TUI or a GUI
