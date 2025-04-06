@@ -1,2 +1,32 @@
 identifier,keywords,calories_per_serving
 usda_09003,apple;fruit;fresh,52.00
+fruits, apple; banana, 52.00
+vegetables, spinach; broccoli; kale, 23.00
+dairy, milk; cheese; yogurt, 150.00
+meats, chicken; beef; pork, 200.00
+grains, rice; wheat; oats, 130.00
+nuts, almonds; walnuts; peanuts, 160.00
+seafood, salmon; tuna; shrimp, 180.00
+legumes, beans; lentils; peas, 120.00
+snacks, chips; pretzels; crackers, 200.00
+beverages, water; juice; soda, 0.00
+fruits_citrus, orange; lemon; lime, 60.00
+vegetables_leafy, lettuce; arugula; chard, 5.00
+bread, wheat bread; sourdough; baguette, 80.00
+desserts, cake; ice cream; cookies, 250.00
+condiments, ketchup; mustard; mayo, 50.00
+oils_fats, olive oil; butter; coconut oil, 120.00
+cereals, cornflakes; oatmeal; granola, 150.00
+soups, chicken soup; vegetable soup; broth, 100.00
+pasta, spaghetti; macaroni; penne, 180.00
+sauces, tomato sauce; BBQ sauce; pesto, 70.00
+fast_food, burger; fries; pizza, 350.00
+sweets, chocolate; candy; pastries, 300.00
+beverages_caffeinated, coffee; tea; energy drinks, 2.00
+salads, caesar salad; garden salad; coleslaw, 150.00
+poultry, turkey; duck; chicken leg, 200.00
+fruits_tropical, mango; pineapple; papaya, 80.00
+vegetables_root, carrot; sweet potato; beet, 40.00
+legumes_bean, kidney beans; black beans; chickpeas, 130.00
+grains_ancient, quinoa; barley; farro, 180.00
+
