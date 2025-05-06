@@ -9,5 +9,4 @@ public interface CalorieCalculator {
 
 
 
-// File: src/main/java/com/yada/calculator/BMRCalculator.java
 
